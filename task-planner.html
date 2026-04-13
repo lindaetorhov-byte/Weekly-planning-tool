@@ -1,0 +1,4033 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weekly planning tool</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #020617;
+      --card: #0b1120;
+      --border: #1f2937;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.1);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --yellow: #facc15;
+      --yellow-soft: rgba(250, 204, 21, 0.15);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 4px;
+      background: radial-gradient(circle at top, #1f2933 0, #020617 45%, #000 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow: auto;
+    }
+
+    .page {
+      max-width: 1700px;
+      margin: 0;
+      height: 100%;
+      display: flex;
+      align-items: stretch;
+      justify-content: flex-start;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 2px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.14), transparent 55%),
+                  var(--card);
+      border-radius: 16px;
+      padding: 6px 8px 6px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow:
+        0 24px 50px rgba(15, 23, 42, 0.9),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(16px);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      margin-bottom: 8px;
+      justify-content: space-between;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--muted);
+    }
+
+    .primary-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.25), transparent 55%),
+                  rgba(15, 23, 42, 0.95);
+      color: #e5f3ff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+    }
+
+    .primary-button:hover {
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.7),
+                  0 10px 22px rgba(15, 23, 42, 0.9);
+      transform: translateY(-0.5px);
+    }
+
+    .primary-button:active {
+      transform: translateY(0);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.7),
+                  0 4px 10px rgba(15, 23, 42, 0.9);
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(31, 41, 55, 0.9);
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 8px;
+      border-radius: 999px;
+    }
+
+    .sw-green {
+      background: linear-gradient(90deg, var(--green-soft), var(--green));
+    }
+    .sw-yellow {
+      background: linear-gradient(90deg, var(--yellow-soft), var(--yellow));
+    }
+    .sw-red {
+      background: linear-gradient(90deg, var(--red-soft), var(--red));
+    }
+
+    .capacity-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .capacity-label strong {
+      color: var(--text);
+    }
+
+    .table-wrap {
+      margin-top: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      background: radial-gradient(circle at top, rgba(30, 64, 175, 0.25), transparent 55%),
+                  radial-gradient(circle at bottom, rgba(6, 95, 70, 0.23), transparent 55%),
+                  linear-gradient(145deg, #020617, #030712);
+    }
+
+    .scroll-x {
+      display: block;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 140px);
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 660px;
+      color: var(--text);
+      font-size: 0.58rem;
+    }
+
+    thead {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.96));
+    }
+
+    th, td {
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+      padding: 2px 2px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: 600;
+      color: #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    th.sticky-col,
+    td.sticky-col,
+    th.sticky-col-2,
+    td.sticky-col-2 {
+      position: static;
+      left: auto;
+      z-index: auto;
+      background-color: transparent;
+      backdrop-filter: none;
+    }
+
+    th.country-group {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(55, 65, 81, 0.9);
+    }
+
+    th.product {
+      font-size: 0.64rem;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(55, 65, 81, 0.9);
+    }
+
+    th.minutes {
+      font-size: 0.6rem;
+      color: #6b7280;
+      font-weight: 500;
+      border-bottom: 1px solid rgba(30, 64, 175, 0.8);
+    }
+
+    tbody tr:nth-child(odd) td {
+      background-color: rgba(15, 23, 42, 0.98);
+    }
+
+    tbody tr:nth-child(even) td {
+      background-color: rgba(15, 23, 42, 0.94);
+    }
+
+    /* Stronger horizontal separator every 4th row in main planner */
+    #planner-body tr:nth-child(4n) td {
+      border-bottom: 2px solid rgba(148, 163, 184, 0.85);
+    }
+
+    /* Stronger horizontal separator every 4th row in Absence planning */
+    #absence-grid-body tr:nth-child(4n) td {
+      border-bottom: 2px solid rgba(148, 163, 184, 0.85);
+    }
+
+    /* Keep names visible when scrolling in Absence planning */
+    #absence-grid th:first-child,
+    #absence-grid td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    /* Keep Week + Case handler visible in Task Statistics */
+    #task-stats-grid th:nth-child(1),
+    #task-stats-grid td:nth-child(1) {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      min-width: 60px;
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    #task-stats-grid th:nth-child(2),
+    #task-stats-grid td:nth-child(2) {
+      position: sticky;
+      left: 60px;
+      z-index: 3;
+      min-width: 180px;
+      text-align: left;
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    #task-stats-grid th:nth-child(1),
+    #task-stats-grid th:nth-child(2) {
+      z-index: 4;
+    }
+
+    /* Skill-based highlighting in main planner cells */
+    #planner-body td.skill-enabled-country {
+      box-shadow: inset 0 0 0 9999px rgba(255, 255, 255, 0.12);
+      border-color: rgba(186, 230, 253, 0.55);
+    }
+
+    #planner-body td.skill-disabled-country {
+      box-shadow: inset 0 0 0 9999px rgba(2, 6, 23, 0.45);
+      border-color: rgba(30, 41, 59, 0.95);
+    }
+
+    td.name-cell {
+      text-align: left;
+      font-weight: 500;
+      font-size: 0.64rem;
+    }
+
+    td.country-cell {
+      color: var(--muted);
+      font-size: 0.6rem;
+    }
+
+    input.task-input {
+      width: 26px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-size: 0.56rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input.task-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    td.summary-cell {
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+
+    td.summary-total {
+      color: #e5e7eb;
+      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.2), transparent 55%);
+    }
+
+    td.summary-capacity {
+      min-width: 110px;
+      font-variant-numeric: tabular-nums;
+      border-left: 1px solid rgba(55, 65, 81, 0.9);
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Compact styling for summary table */
+    #summary-table th,
+    #summary-table td {
+      font-size: 0.6rem;
+      padding: 1px 2px;
+    }
+
+    #summary-table input.task-input {
+      width: 26px;
+      padding: 0;
+      font-size: 0.54rem;
+    }
+
+    /* Compact layout for Skills matrix */
+    #skills-grid th,
+    #skills-grid td {
+      padding: 1px 2px;
+      font-size: 0.56rem;
+    }
+
+    /* Keep Skills matrix compact, but visible */
+    #skills-grid th:first-child,
+    #skills-grid td:first-child {
+      min-width: 120px;
+    }
+
+    /* Keep case handler names visible when scrolling horizontally */
+    #skills-grid th:first-child,
+    #skills-grid td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    #skills-grid th:nth-child(2),
+    #skills-grid td:nth-child(2) {
+      min-width: 44px;
+    }
+
+    /* Keep FI/DK/NO cells equally narrow without hiding them */
+    #skills-grid thead tr:nth-child(2) th,
+    #skills-grid tbody td:nth-child(n + 3) {
+      width: 30px;
+      min-width: 30px;
+      text-align: center;
+    }
+
+    /* Vertical separator between product groups */
+    #skills-grid thead tr:first-child th:nth-child(n + 3),
+    #skills-grid thead tr:nth-child(2) th:nth-child(3n + 1),
+    #skills-grid tbody td:nth-child(3n) {
+      border-left: 2px solid rgba(148, 163, 184, 0.85);
+    }
+
+    #skills-grid input[type="checkbox"] {
+      transform: scale(0.9);
+      margin: 0;
+    }
+
+    /* Country column coloring (very soft) */
+    th.col-FI,
+    td.col-FI {
+      background-color: rgba(56, 189, 248, 0.06);
+    }
+
+    th.col-DK,
+    td.col-DK {
+      background-color: rgba(244, 114, 182, 0.07);
+    }
+
+    th.col-NO,
+    td.col-NO {
+      background-color: rgba(52, 211, 153, 0.06);
+    }
+
+    /* Stronger separator between task groups (before first column in each group) */
+    th.task-group-start,
+    td.task-group-start {
+      border-left: 2px solid rgba(148, 163, 184, 0.85);
+    }
+
+    /* Don't draw separator on very first task group next to fixed columns */
+    th.task-group-start:first-of-type,
+    td.task-group-start:first-of-type {
+      border-left-width: 1px;
+    }
+
+    .cap-green {
+      background: linear-gradient(90deg, rgba(6, 95, 70, 0.24), rgba(22, 163, 74, 0.2));
+      color: #bbf7d0;
+      box-shadow: inset 0 0 0 1px rgba(22, 163, 74, 0.4);
+    }
+
+    .cap-yellow {
+      background: linear-gradient(90deg, rgba(202, 138, 4, 0.24), rgba(250, 204, 21, 0.2));
+      color: #fef9c3;
+      box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.4);
+    }
+
+    .cap-red {
+      background: linear-gradient(90deg, rgba(185, 28, 28, 0.26), rgba(248, 113, 113, 0.22));
+      color: #fee2e2;
+      box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55);
+    }
+
+    .footer-note {
+      margin-top: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .footer-note span {
+      opacity: 0.9;
+    }
+
+    .footer-note strong {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .aht-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.96));
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    .aht-overlay.open {
+      display: flex;
+    }
+
+    .aht-panel {
+      width: min(960px, 100% - 32px);
+      max-height: min(540px, 100% - 80px);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.16), transparent 55%),
+                  #020617;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      box-shadow:
+        0 24px 60px rgba(15, 23, 42, 0.95),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .aht-header {
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .aht-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .aht-subtitle {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .aht-close-btn {
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .aht-body {
+      padding: 10px 14px;
+      overflow: auto;
+    }
+
+    .aht-grid {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.7rem;
+    }
+
+    .aht-grid th,
+    .aht-grid td {
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      padding: 4px 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .aht-grid thead {
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .aht-grid th:first-child {
+      text-align: left;
+      min-width: 120px;
+    }
+
+    .aht-grid input {
+      width: 54px;
+      padding: 2px 3px;
+      border-radius: 6px;
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-size: 0.68rem;
+      text-align: center;
+      outline: none;
+    }
+
+    /* Hide number input spinners for cleaner manual entry */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .aht-grid input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .aht-footer {
+      padding: 8px 14px 10px;
+      border-top: 1px solid rgba(31, 41, 55, 0.9);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .aht-footer-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--muted);
+    }
+
+    .week-controls {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+    }
+
+    .week-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .week-select {
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--text);
+      font-size: 0.7rem;
+    }
+
+    .reset-year-button {
+      position: fixed;
+      right: 16px;
+      top: 16px;
+      z-index: 20;
+      background: #b91c1c;
+      color: #fff;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reset-year-button:hover {
+      background: #991b1b;
+    }
+
+    .week-status {
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .week-status-locked {
+      /* Yellow: "Lock week plan" */
+      color: #fef9c3;
+      border-color: rgba(234, 179, 8, 0.7);
+      background: rgba(250, 204, 21, 0.12);
+    }
+
+    .week-status-unlocked {
+      /* Green: editable week */
+      color: #bbf7d0;
+      border-color: rgba(34, 197, 94, 0.7);
+      background: rgba(22, 163, 74, 0.15);
+    }
+
+    .week-status-alllocked {
+      /* Red: "Lock all input" */
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.7);
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    .bar-cell {
+      min-width: 160px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-segment {
+      height: 100%;
+    }
+
+    .bar-vacation {
+      /* Vacation: blue */
+      background: rgba(59, 130, 246, 0.95);
+    }
+
+    .bar-absence {
+      /* Absence: yellow/orange */
+      background: rgba(245, 158, 11, 0.95);
+    }
+
+    .bar-unexpected {
+      /* Unexpected absence: red */
+      background: rgba(239, 68, 68, 0.95);
+    }
+
+    .bar-other {
+      /* Other tasks: purple */
+      background: rgba(168, 85, 247, 0.95);
+    }
+
+    .bar-week-plan {
+      background: rgba(59, 130, 246, 0.85);
+    }
+
+    .bar-edited-plan {
+      background: rgba(34, 197, 94, 0.85);
+    }
+
+    .plan-diff-diff-cell {
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.7);
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 14px;
+      }
+      .card {
+        padding: 14px;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      .subtitle {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div>
+            <h1>Weekly planning tool</h1>
+            <div class="subtitle">
+              Register the number of tasks per person and product. Minutes and remaining capacity are calculated automatically.
+            </div>
+            <div class="week-controls">
+              <label class="week-label">
+                Year
+                <select id="year-select" class="week-select"></select>
+              </label>
+              <label class="week-label">
+                Week
+                <select id="absence-week-select" class="week-select"></select>
+              </label>
+              <button type="button" id="btn-lock-week" class="btn-secondary">Lock week plan</button>
+              <button type="button" id="btn-unlock-week" class="btn-secondary">Unlock week plan</button>
+              <button type="button" id="btn-lock-all" class="btn-secondary">Lock all input</button>
+              <button type="button" id="btn-reopen-week" class="btn-secondary">Reopen</button>
+              <button type="button" id="btn-reset-week" class="btn-secondary">Reset all fields</button>
+              <span id="week-main-status" class="week-status"></span>
+            </div>
+          </div>
+          <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;">
+            <button id="btn-absence" class="primary-button">
+              Absence planning
+            </button>
+            <button id="btn-absence-stats" class="primary-button">
+              Absence statistics
+            </button>
+            <button id="btn-task-stats" class="primary-button">
+              Task statistics
+            </button>
+            <button id="btn-plan-diff" class="primary-button">
+              Plan totals diff
+            </button>
+            <button id="btn-aht" class="primary-button">
+              Products and handeling time
+            </button>
+            <button id="btn-people" class="primary-button">
+              CH Capacity
+            </button>
+            <button id="btn-skills" class="primary-button">
+              Skills
+            </button>
+            <div class="pill">
+              <span class="pill-dot"></span>
+              <span>Live calculation per person</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="capacity-label">
+            Standard capacity per person: <strong>1554 min</strong>
+          </div>
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-swatch sw-green"></div>
+              <span>&gt; 60 min capacity left</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-swatch sw-yellow"></div>
+              <span>0–60 min left</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-swatch sw-red"></div>
+              <span>Overloaded (negative capacity)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="scroll-x">
+          <table id="planner-table">
+            <thead id="planner-head"></thead>
+            <tbody id="planner-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 16px;">
+        <div class="scroll-x">
+          <table id="summary-table">
+            <thead id="summary-head"></thead>
+            <tbody id="summary-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <span>
+          Tip: Click any cell and use <strong>Tab</strong> to move quickly across the row when entering numbers.
+        </span>
+        <span>
+          Skill selection in the Skills tab controls which cells are highlighted per case handler.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div id="people-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">CH Capacity</div>
+          <div class="aht-subtitle">
+            Add/remove case handlers and adjust capacity per case handler or in bulk.
+          </div>
+        </div>
+        <button type="button" id="people-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="people-grid">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Country</th>
+              <th>Capacity (min)</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="people-grid-body">
+          </tbody>
+        </table>
+        <button type="button" id="people-add-row" class="btn-secondary" style="margin-top: 8px;">
+          + Add row
+        </button>
+
+        <div style="margin-top: 16px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+          <label class="week-label">
+            Capacity value
+            <input type="number" id="people-capacity-bulk-value" class="week-select" style="width: 80px;" value="1554" />
+          </label>
+          <button type="button" id="people-capacity-apply-all" class="btn-secondary">Set for all</button>
+          <button type="button" id="people-capacity-apply-FI" class="btn-secondary">Set FI</button>
+          <button type="button" id="people-capacity-apply-DK" class="btn-secondary">Set DK</button>
+          <button type="button" id="people-capacity-apply-NO" class="btn-secondary">Set NO</button>
+        </div>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: You can temporarily remove people from the plan without losing their tasks history in other files.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="people-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="people-save" class="primary-button">Save &amp; rebuild</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="skills-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Skills</div>
+          <div class="aht-subtitle">
+            Select which product/country combinations each case handler is skilled for.
+          </div>
+        </div>
+        <button type="button" id="skills-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="skills-grid">
+          <thead id="skills-grid-head"></thead>
+          <tbody id="skills-grid-body"></tbody>
+        </table>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: Checked cells are shown lighter in Weekly planning tool.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="skills-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="skills-save" class="primary-button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="absence-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Absence planning</div>
+          <div class="aht-subtitle">
+            Register absence per person. Hours are converted to minutes and subtracted from remaining capacity.
+          </div>
+          <div class="week-controls">
+            <span id="absence-week-status" class="week-status"></span>
+            <button type="button" id="absence-columns-manage" class="btn-secondary">Manage columns</button>
+          </div>
+        </div>
+        <button type="button" id="absence-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="absence-grid">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Country</th>
+              <th>Wacation (h)</th>
+              <th>Absence (h)</th>
+              <th>Unexpected absence (h)</th>
+              <th>Penny (h)</th>
+              <th>PMO (h)</th>
+              <th>LEAN (h)</th>
+              <th>Slack-Mail-Help (h)</th>
+              <th>Routine -SME (h)</th>
+              <th>Training-Other (h)</th>
+              <th>Total absence (h)</th>
+            </tr>
+          </thead>
+          <tbody id="absence-grid-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: Absence is entered in hours here and automatically converted to minutes in the main view.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="absence-cancel" class="btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="absence-stats-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Absence statistics</div>
+          <div class="aht-subtitle">
+            Weekly overview of absence per category (Vacation, Absence, Other tasks) aggregated across all case handlers.
+          </div>
+          <div class="week-controls">
+            <label class="week-label">
+              Country
+              <select id="absence-stats-country" class="week-select">
+                <option value="ALL">All</option>
+                <option value="FI">FI</option>
+                <option value="DK">DK</option>
+                <option value="NO">NO</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <button type="button" id="absence-stats-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="absence-stats-grid">
+          <thead>
+            <tr>
+              <th>Week</th>
+              <th>Vacation (h)</th>
+              <th>Absence (h)</th>
+              <th>Unexpected absence (h)</th>
+              <th>Other tasks (h)</th>
+              <th>Total (h)</th>
+              <th>Diagram</th>
+            </tr>
+          </thead>
+          <tbody id="absence-stats-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: Use this view to compare absence load week by week.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="absence-stats-cancel" class="btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="products-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Manage capasity and products</div>
+          <div class="aht-subtitle">
+            Rename/add/remove products, edit minutes per product, and adjust capacity settings in one place.
+          </div>
+        </div>
+        <button type="button" id="products-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="products-grid">
+          <thead>
+            <tr>
+              <th>Product name</th>
+              <th>FI (min)</th>
+              <th>DK (min)</th>
+              <th>NO (min)</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="products-grid-body">
+          </tbody>
+        </table>
+        <button type="button" id="products-add-row" class="btn-secondary" style="margin-top: 8px;">
+          + Add product
+        </button>
+
+      </div>
+      <div class="aht-footer">
+        <span>Tip: Changes here will rebuild the main table structure. Existing task counts per person will reset.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="products-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="products-save" class="primary-button">Save &amp; apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="absence-columns-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Manage absence columns</div>
+          <div class="aht-subtitle">
+            Rename, add or remove absence columns. The Country column cannot be changed.
+          </div>
+        </div>
+        <button type="button" id="absence-columns-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="absence-columns-grid">
+          <thead>
+            <tr>
+              <th>Column name</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="absence-columns-grid-body">
+          </tbody>
+        </table>
+        <button type="button" id="absence-columns-add-row" class="btn-secondary" style="margin-top: 8px;">
+          + Add column
+        </button>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: The first three columns are used for Vacation, Absence and Unexpected absence in statistics.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="absence-columns-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="absence-columns-save" class="primary-button">Save &amp; rebuild</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="legacy-capacity-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Capacity settings</div>
+          <div class="aht-subtitle">
+            Adjust remaining capacity (in minutes) per person, or in bulk for a country or for all.
+          </div>
+        </div>
+        <button type="button" id="legacy-capacity-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <div style="margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+          <label class="week-label">
+            Value
+            <input type="number" id="legacy-capacity-bulk-value" class="week-select" style="width: 80px;" value="1554" />
+          </label>
+          <button type="button" id="legacy-capacity-apply-all" class="btn-secondary">Set for all</button>
+          <button type="button" id="legacy-capacity-apply-FI" class="btn-secondary">Set FI</button>
+          <button type="button" id="legacy-capacity-apply-DK" class="btn-secondary">Set DK</button>
+          <button type="button" id="legacy-capacity-apply-NO" class="btn-secondary">Set NO</button>
+        </div>
+        <table class="aht-grid" id="legacy-capacity-grid">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Country</th>
+              <th>Capacity (min)</th>
+            </tr>
+          </thead>
+          <tbody id="legacy-capacity-grid-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: Individual capacities override the default 1554 minutes for remaining capacity calculations.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="legacy-capacity-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="legacy-capacity-save" class="primary-button">Save &amp; apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="task-stats-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Task statistics</div>
+          <div class="aht-subtitle">
+            See the number of planned tasks per case handler for a selected week or week range.
+          </div>
+          <div class="week-controls">
+            <label class="week-label">
+              From week
+              <select id="task-stats-week-from" class="week-select"></select>
+            </label>
+            <label class="week-label">
+              To week
+              <select id="task-stats-week-to" class="week-select"></select>
+            </label>
+            <label class="week-label">
+              Case handler
+              <select id="task-stats-person" class="week-select"></select>
+            </label>
+            <button type="button" id="task-stats-refresh" class="btn-secondary">Update</button>
+          </div>
+        </div>
+        <button type="button" id="task-stats-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="task-stats-grid">
+          <thead>
+            <tr>
+              <th>Week</th>
+              <th>Case handler</th>
+              <th>Planned tasks (count)</th>
+              <th>Week plan (count)</th>
+              <th>Diff (edited - week)</th>
+            </tr>
+          </thead>
+          <tbody id="task-stats-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="aht-footer">
+        <span>You can select a single week or a range (e.g. week 1–4) to see how many tasks were planned.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="task-stats-cancel" class="btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="plan-diff-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Plan totals diff</div>
+          <div class="aht-subtitle">
+            Compare total planned tasks in Week plan (locked) versus Edited week for each week.
+          </div>
+          <div class="week-controls">
+            <label class="week-label">
+              From week
+              <select id="plan-diff-week-from" class="week-select"></select>
+            </label>
+            <label class="week-label">
+              To week
+              <select id="plan-diff-week-to" class="week-select"></select>
+            </label>
+            <button type="button" id="plan-diff-refresh" class="btn-secondary">Update</button>
+          </div>
+        </div>
+        <button type="button" id="plan-diff-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="plan-diff-grid">
+          <thead>
+            <tr id="plan-diff-header-row">
+              <th>Week</th>
+              <th>Week plan tasks (count)</th>
+              <th>Edited week tasks (count)</th>
+              <th>Diff (edited - week)</th>
+              <th>Diagram</th>
+            </tr>
+          </thead>
+          <tbody id="plan-diff-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="aht-footer">
+        <span>Only weeks that have a locked Week plan will show non-zero Week plan totals.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="plan-diff-cancel" class="btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="aht-overlay" class="aht-overlay" aria-hidden="true">
+    <div class="aht-panel">
+      <div class="aht-header">
+        <div>
+          <div class="aht-title">Products and handeling time</div>
+          <div class="aht-subtitle">
+            Add/remove products and adjust handling time (minutes per case) for each country.
+          </div>
+        </div>
+        <button type="button" id="aht-close" class="aht-close-btn">Close</button>
+      </div>
+      <div class="aht-body">
+        <table class="aht-grid" id="aht-grid">
+          <thead>
+            <tr>
+              <th>Product name</th>
+              <th>FI (min)</th>
+              <th>DK (min)</th>
+              <th>NO (min)</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="aht-grid-body">
+          </tbody>
+        </table>
+        <button type="button" id="aht-add-row" class="btn-secondary" style="margin-top: 8px;">
+          + Add product
+        </button>
+      </div>
+      <div class="aht-footer">
+        <span>Tip: Keep these values aligned with your latest time measurements.</span>
+        <div class="aht-footer-buttons">
+          <button type="button" id="aht-cancel" class="btn-secondary">Cancel</button>
+          <button type="button" id="aht-save" class="primary-button">Save &amp; recalculate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="btn-reset-year" class="reset-year-button">Reset current year</button>
+
+  <script>
+    const CAPACITY = 1554;
+
+    const tasks = [
+      "MA",
+      "Open Amount",
+      "Checkout",
+      "Payment Integration",
+      "Cash Register",
+      "mPos",
+      "Login",
+      "Payment Links",
+      "Donations",
+      "EDD"
+    ];
+
+    const absenceTypes = [
+      "Wacation",
+      "Absence",
+      "Unexpected absence",
+      "Penny",
+      "PMO",
+      "LEAN",
+      "Slack-Mail-Help",
+      "Routine -SME",
+      "Training-Other"
+    ];
+
+    const minutesPerTask = {
+      FI: {
+        "MA": 5,
+        "Open Amount": 10,
+        "Checkout": 30,
+        "Payment Integration": 30,
+        "Cash Register": 10,
+        "mPos": 8,
+        "Login": 5,
+        "Payment Links": 23,
+        "Donations": 15,
+        "EDD": 22
+      },
+      DK: {
+        "MA": 13,
+        "Open Amount": 9,
+        "Checkout": 21,
+        "Payment Integration": 19,
+        "Cash Register": 10,
+        "mPos": 11,
+        "Login": 34,
+        "Payment Links": 11,
+        "Donations": 34,
+        "EDD": 51
+      },
+      NO: {
+        "MA": 12,
+        "Open Amount": 13,
+        "Checkout": 18,
+        "Payment Integration": 18,
+        "Cash Register": 3,
+        "mPos": 13,
+        "Login": 8,
+        "Payment Links": 5,
+        "Donations": 18,
+        "EDD": 15
+      }
+    };
+
+    const people = [
+      // Finland (FI)
+      { name: "Alli Alijoki", country: "FI" },
+      { name: "Annukka Gr\u00f6nroos", country: "FI" },
+      { name: "Jaana Aittom\u00e4ki", country: "FI" },
+      { name: "Leena Nyberg", country: "FI" },
+      { name: "Riku Liimo", country: "FI" },
+      { name: "Saara Virta", country: "FI" },
+      { name: "Roni Nurmela", country: "FI" },
+      // Denmark (DK)
+      { name: "Andreas L\u00f6vestig", country: "DK" },
+      { name: "Cathrine Hemmingsen", country: "DK" },
+      { name: "Emma Etlart", country: "DK" },
+      { name: "Frederikke Hjorth", country: "DK" },
+      { name: "Helen S\u00f8rensen", country: "DK" },
+      { name: "Henrik Thomsen", country: "DK" },
+      { name: "Jesper Krogh", country: "DK" },
+      { name: "Karina Larsen", country: "DK" },
+      { name: "Laila Hansen", country: "DK" },
+      { name: "Maimoona Saleem", country: "DK" },
+      { name: "Maria Nordahl", country: "DK" },
+      { name: "Marlene Laustsen", country: "DK" },
+      { name: "Mie Reimer-Asb\u00e6k", country: "DK" },
+      { name: "Peter Christensen", country: "DK" },
+      { name: "Regina Hovmand", country: "DK" },
+      { name: "Sara Kazar", country: "DK" },
+      { name: "Stine Olsen (NO)", country: "DK" },
+      { name: "Tina Dollerup", country: "DK" },
+      // Norway (NO)
+      { name: "Amaal Mahamood", country: "NO" },
+      { name: "Christian Falk Lium", country: "NO" },
+      { name: "Dan Minge", country: "NO" },
+      { name: "Eirik Tronrud", country: "NO" },
+      { name: "Erik R\u00f8nneberg", country: "NO" },
+      { name: "Helene Olsen", country: "NO" },
+      { name: "Lex Skauen", country: "NO" },
+      { name: "Michael Wolff", country: "NO" },
+      { name: "Nathalie L Kristoffersen", country: "NO" },
+      { name: "Sofie Krabber\u00f8d", country: "NO" },
+      { name: "Stian Eriksen", country: "NO" }
+    ];
+
+    const TOTAL_WEEKS = 52;
+    let currentWeek = 1;
+    let selectedWeek = 1;
+    let currentYear = 2026;
+    const weekAbsenceMinutes = {};    // week -> { personKey -> minutes } (edited plan)
+    const weekAbsenceHours = {};      // week -> { personKey -> { type -> hours } } (edited plan)
+    const weekPlanAbsenceHours = {};  // week -> { personKey -> { type -> hours } } (locked "week plan")
+    const weekPassed = {};            // week -> boolean (locked "week plan" flag)
+    const weekAllInputsLocked = {};   // week -> boolean (all inputs locked)
+    let absenceMinutesByPerson = {};  // currently active week (currentWeek)
+    let absenceHoursByPerson = {};    // currently active week (currentWeek)
+    const capacityByPerson = {};      // key -> capacity minutes (default CAPACITY)
+
+    const weekTaskCounts = {};        // week -> { personIndex -> { colKey -> value } } (edited plan)
+    const weekPlanTaskCounts = {};    // week -> { personIndex -> { colKey -> value } } (locked "week plan")
+    const weekMetricValues = {};      // week -> { metricKey -> { colKey -> value } }
+    const weekFinalTaskCounts = {};   // week -> { personIndex -> { colKey -> value } } (snapshot at "Lock all input")
+    const weekLockedPeople = {};      // week -> people[] snapshot when "Lock all input"
+    const weekLockedTasks = {};       // week -> tasks[] snapshot when "Lock all input"
+    const weekLockedMinutesPerTask = {}; // week -> minutesPerTask snapshot when "Lock all input"
+    const weekLockedCapacityByPerson = {}; // week -> capacityByPerson snapshot when "Lock all input"
+    const skillByPerson = {};         // personKey -> { task|country -> boolean }
+
+    function weekKey(week, year = currentYear) {
+      return String(year) + "-" + String(week);
+    }
+
+    function getWeekContext(week, year = currentYear) {
+      const key = weekKey(week, year);
+      const isAllLocked = !!weekAllInputsLocked[key];
+      if (isAllLocked && weekLockedPeople[key] && weekLockedTasks[key] && weekLockedMinutesPerTask[key]) {
+        return {
+          people: weekLockedPeople[key],
+          tasks: weekLockedTasks[key],
+          minutesPerTask: weekLockedMinutesPerTask[key],
+          capacityByPerson: weekLockedCapacityByPerson[key] || {}
+        };
+      }
+      return {
+        people,
+        tasks,
+        minutesPerTask,
+        capacityByPerson
+      };
+    }
+
+    function ensureWeekStores(week, year = currentYear) {
+      const key = weekKey(week, year);
+      if (!weekAbsenceMinutes[key]) weekAbsenceMinutes[key] = {};
+      if (!weekAbsenceHours[key]) weekAbsenceHours[key] = {};
+      if (!weekPlanAbsenceHours[key]) weekPlanAbsenceHours[key] = {};
+      if (!weekTaskCounts[key]) weekTaskCounts[key] = {};
+      if (!weekPlanTaskCounts[key]) weekPlanTaskCounts[key] = {};
+      if (!weekMetricValues[key]) weekMetricValues[key] = {};
+    }
+
+    function cloneDeep(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function lockWeekPlanForCurrentWeek() {
+      ensureWeekStores(currentWeek);
+      const wk = weekKey(currentWeek);
+      weekPlanTaskCounts[wk] = cloneDeep(weekTaskCounts[wk]);
+      weekPlanAbsenceHours[wk] = cloneDeep(weekAbsenceHours[wk]);
+      weekPassed[wk] = true;
+    }
+
+    function canUnlockWeek(week) {
+      // Only allow unlock if edited plan matches locked week plan (no changes)
+      ensureWeekStores(week);
+      const wk = weekKey(week);
+      const editedTasks = weekTaskCounts[wk] || {};
+      const lockedTasks = weekPlanTaskCounts[wk] || {};
+      const editedAbs = weekAbsenceHours[wk] || {};
+      const lockedAbs = weekPlanAbsenceHours[wk] || {};
+      const sameTasks = JSON.stringify(editedTasks) === JSON.stringify(lockedTasks);
+      const sameAbs = JSON.stringify(editedAbs) === JSON.stringify(lockedAbs);
+      return sameTasks && sameAbs;
+    }
+
+    function unlockWeekPlanForCurrentWeek() {
+      const wk = weekKey(currentWeek);
+      if (!weekPlanTaskCounts[wk] && !weekPlanAbsenceHours[wk]) {
+        return;
+      }
+      if (!canUnlockWeek(currentWeek)) {
+        alert("Cannot unlock week plan: edited plan has changes compared to locked week plan.");
+        return;
+      }
+      delete weekPlanTaskCounts[wk];
+      delete weekPlanAbsenceHours[wk];
+      delete weekPassed[wk];
+    }
+
+    function categorizeAbsence(type) {
+      const idx = absenceTypes.indexOf(type);
+      if (idx === 0) return "vacation";
+      if (idx === 1) return "absence";
+      if (idx === 2) return "unexpected";
+      // Types no longer present in absenceTypes are ignored
+      if (idx === -1) return null;
+      return "other";
+    }
+
+    function personKey(person) {
+      return person.name + "|" + person.country;
+    }
+
+    function hasSkill(person, task, country) {
+      const key = personKey(person);
+      const row = skillByPerson[key];
+      if (!row) return false;
+      const cellKey = task + "|" + country;
+      if (!Object.prototype.hasOwnProperty.call(row, cellKey)) return false;
+      return !!row[cellKey];
+    }
+
+    function buildTable() {
+      const thead = document.getElementById("planner-head");
+      const tbody = document.getElementById("planner-body");
+      const ctx = getWeekContext(currentWeek);
+      const activePeople = ctx.people;
+      const activeTasks = ctx.tasks;
+      const activeMinutesPerTask = ctx.minutesPerTask;
+
+      // Clear existing
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+
+      // --- Header row 1: tasks / fixed columns ---
+      const row1 = document.createElement("tr");
+
+      const thName = document.createElement("th");
+      thName.classList.add("sticky-col");
+      thName.rowSpan = 3;
+      thName.textContent = "Name";
+      row1.appendChild(thName);
+
+      const thCountry = document.createElement("th");
+      thCountry.classList.add("sticky-col-2");
+      thCountry.rowSpan = 3;
+      thCountry.textContent = "Country";
+      row1.appendChild(thCountry);
+
+      activeTasks.forEach((t) => {
+        const th = document.createElement("th");
+        th.classList.add("country-group");
+        th.colSpan = 3;
+        th.textContent = t;
+        row1.appendChild(th);
+      });
+
+      const thTotal1 = document.createElement("th");
+      thTotal1.rowSpan = 3;
+      thTotal1.textContent = "Total minutes";
+      row1.appendChild(thTotal1);
+
+      const thCap1 = document.createElement("th");
+      thCap1.rowSpan = 3;
+      thCap1.textContent = "Remaining capacity";
+      row1.appendChild(thCap1);
+
+      thead.appendChild(row1);
+
+      // --- Header row 2: countries per task ---
+      const row2 = document.createElement("tr");
+
+      activeTasks.forEach((task, taskIndex) => {
+        ["FI", "DK", "NO"].forEach((country, countryIndex) => {
+          const th = document.createElement("th");
+          th.classList.add("product", "col-" + country);
+          if (countryIndex === 0) {
+            th.classList.add("task-group-start");
+          }
+          th.textContent = country;
+          row2.appendChild(th);
+        });
+      });
+
+      thead.appendChild(row2);
+
+      // --- Header row 3: minutes per (task, country) ---
+      const row3 = document.createElement("tr");
+
+      activeTasks.forEach((t, taskIndex) => {
+        ["FI", "DK", "NO"].forEach((country, countryIndex) => {
+          const th = document.createElement("th");
+          th.classList.add("minutes", "col-" + country);
+          if (countryIndex === 0) {
+            th.classList.add("task-group-start");
+          }
+          th.dataset.task = t;
+          th.dataset.country = country;
+          th.textContent = activeMinutesPerTask[country][t] + " min";
+          row3.appendChild(th);
+        });
+      });
+
+      thead.appendChild(row3);
+
+      // --- Body: one row per person ---
+      ensureWeekStores(currentWeek);
+      const wk = weekKey(currentWeek);
+      const inputsLocked = !!weekAllInputsLocked[wk];
+      const taskStore =
+        inputsLocked && weekFinalTaskCounts[wk]
+          ? weekFinalTaskCounts[wk]
+          : weekTaskCounts[wk] || {};
+
+      activePeople.forEach((person, index) => {
+        const tr = document.createElement("tr");
+        tr.dataset.personIndex = String(index);
+        tr.dataset.personKey = personKey(person);
+
+        const tdName = document.createElement("td");
+        tdName.classList.add("name-cell", "sticky-col");
+        tdName.textContent = person.name;
+        tr.appendChild(tdName);
+
+        const tdCountry = document.createElement("td");
+        tdCountry.classList.add("country-cell", "sticky-col-2");
+        tdCountry.textContent = person.country;
+        tr.appendChild(tdCountry);
+
+        activeTasks.forEach((task, taskIndex) => {
+          ["FI", "DK", "NO"].forEach((country, countryIndex) => {
+            const td = document.createElement("td");
+            td.classList.add("col-" + country);
+            td.classList.add(hasSkill(person, task, country) ? "skill-enabled-country" : "skill-disabled-country");
+            if (countryIndex === 0) {
+              td.classList.add("task-group-start");
+            }
+
+            const input = document.createElement("input");
+            input.type = "number";
+            input.min = "0";
+            const colKey = task + "|" + country;
+            const personTasks = taskStore[index] || {};
+            const stored = personTasks[colKey];
+            input.value = stored && Number.isFinite(stored) ? String(stored) : "";
+            input.className = "task-input";
+            input.inputMode = "numeric";
+            input.dataset.personIndex = String(index);
+            input.dataset.country = country;
+            input.dataset.task = task;
+            input.dataset.colKey = colKey;
+
+            if (inputsLocked) {
+              input.disabled = true;
+            } else {
+              input.addEventListener("input", () => {
+              if (Number(input.value) < 0) {
+                input.value = "";
+              }
+              updatePersonRow(index);
+              updateColumnSums();
+            });
+              input.addEventListener("keydown", handleTaskGridArrows);
+            }
+
+            td.appendChild(input);
+            tr.appendChild(td);
+          });
+        });
+
+        const tdTotal = document.createElement("td");
+        tdTotal.classList.add("summary-cell", "summary-total");
+        tdTotal.textContent = "0";
+        tdTotal.dataset.summaryType = "total";
+        tr.appendChild(tdTotal);
+
+        const tdCap = document.createElement("td");
+        tdCap.classList.add("summary-cell", "summary-capacity", "cap-green");
+        tdCap.textContent = String(CAPACITY);
+        tdCap.dataset.summaryType = "capacity";
+        tr.appendChild(tdCap);
+
+        tbody.appendChild(tr);
+      });
+
+      // After building all rows, recalculate totals and remaining capacity
+      // so they reflect the stored data for the current week.
+      const rows = document.querySelectorAll("#planner-body tr[data-person-index]");
+      rows.forEach((row) => {
+        const idx = Number(row.dataset.personIndex);
+        if (Number.isFinite(idx)) updatePersonRow(idx);
+      });
+    }
+
+    function updatePersonRow(personIndex) {
+      const row = document.querySelector(`tr[data-person-index="${personIndex}"]`);
+      if (!row) return;
+      const wk = weekKey(currentWeek);
+      const ctx = getWeekContext(currentWeek);
+      const activeMinutesPerTask = ctx.minutesPerTask;
+      const activeCapacityByPerson = ctx.capacityByPerson;
+
+      const inputs = row.querySelectorAll("input.task-input");
+      let totalMinutes = 0;
+
+      inputs.forEach((input) => {
+        const count = Number(input.value) || 0;
+        const c = input.dataset.country;
+        const t = input.dataset.task;
+        const perTask = (activeMinutesPerTask[c] && activeMinutesPerTask[c][t]) || 0;
+        totalMinutes += count * perTask;
+      });
+
+      const key = row.dataset.personKey || "";
+      let absenceMinutes = 0;
+      let baseCapacity = CAPACITY;
+      if (key) {
+        const store = weekAbsenceMinutes[wk] || {};
+        absenceMinutes = store[key] || 0;
+        if (Object.prototype.hasOwnProperty.call(activeCapacityByPerson, key)) {
+          baseCapacity = activeCapacityByPerson[key];
+        }
+      }
+      const remaining = baseCapacity - totalMinutes - absenceMinutes;
+
+      const totalCell = row.querySelector('td[data-summary-type="total"]');
+      const capCell = row.querySelector('td[data-summary-type="capacity"]');
+
+      if (totalCell) {
+        totalCell.textContent = String(totalMinutes);
+      }
+
+      if (capCell) {
+        capCell.textContent = String(remaining);
+        capCell.classList.remove("cap-green", "cap-yellow", "cap-red");
+
+        if (remaining < 0) {
+          capCell.classList.add("cap-red");
+        } else if (remaining <= 60) {
+          capCell.classList.add("cap-yellow");
+        } else {
+          capCell.classList.add("cap-green");
+        }
+      }
+
+      // Persist task counts for this person in the current week
+      if (!weekAllInputsLocked[wk]) {
+        ensureWeekStores(currentWeek);
+        const taskStore = weekTaskCounts[wk];
+        const personIndexNum = Number(personIndex);
+        if (!Number.isNaN(personIndexNum)) {
+          if (!taskStore[personIndexNum]) taskStore[personIndexNum] = {};
+          const personTasks = taskStore[personIndexNum];
+          inputs.forEach((input) => {
+            const keyCol = input.dataset.task + "|" + input.dataset.country;
+            personTasks[keyCol] = Number(input.value) || 0;
+          });
+        }
+      }
+
+      // Update overall totals in summary table
+      updateOverallTotals();
+    }
+
+    function updateOverallTotals() {
+      const rows = document.querySelectorAll("#planner-body tr[data-person-index]");
+      let remainingSum = 0;
+
+      rows.forEach((row) => {
+        const capCell = row.querySelector("td[data-summary-type='capacity']");
+        if (capCell) {
+          const v = Number(capCell.textContent);
+          if (Number.isFinite(v)) remainingSum += v;
+        }
+      });
+
+      const remainingTarget = document.querySelector("td[data-metric='plannedSum-remainingCapacity']");
+      if (remainingTarget) {
+        remainingTarget.textContent = String(remainingSum);
+      }
+    }
+
+    function handleTaskGridArrows(event) {
+      const key = event.key;
+      if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") {
+        return;
+      }
+
+      const input = event.target;
+      if (!input || !input.classList.contains("task-input")) return;
+
+      const inputs = Array.from(document.querySelectorAll("#planner-body input.task-input"));
+      const idx = inputs.indexOf(input);
+      if (idx === -1) return;
+
+      const cols = tasks.length * 3; // FI, DK, NO per task
+      let nextIdx = idx;
+
+      switch (key) {
+        case "ArrowRight":
+          nextIdx = idx + 1;
+          break;
+        case "ArrowLeft":
+          nextIdx = idx - 1;
+          break;
+        case "ArrowDown":
+          nextIdx = idx + cols;
+          break;
+        case "ArrowUp":
+          nextIdx = idx - cols;
+          break;
+      }
+
+      if (nextIdx >= 0 && nextIdx < inputs.length) {
+        event.preventDefault();
+        inputs[nextIdx].focus();
+        inputs[nextIdx].select();
+      }
+    }
+
+    function handleMetricGridArrows(event) {
+      const key = event.key;
+      if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") {
+        return;
+      }
+
+      const input = event.target;
+      if (!input || !input.classList.contains("task-input")) return;
+
+      const inputs = Array.from(document.querySelectorAll("#summary-body input.task-input"));
+      const idx = inputs.indexOf(input);
+      if (idx === -1) return;
+
+      const cols = tasks.length * 3; // FI, DK, NO per task
+      let nextIdx = idx;
+
+      switch (key) {
+        case "ArrowRight":
+          nextIdx = idx + 1;
+          break;
+        case "ArrowLeft":
+          nextIdx = idx - 1;
+          break;
+        case "ArrowDown":
+          nextIdx = idx + cols;
+          break;
+        case "ArrowUp":
+          nextIdx = idx - cols;
+          break;
+      }
+
+      if (nextIdx >= 0 && nextIdx < inputs.length) {
+        event.preventDefault();
+        inputs[nextIdx].focus();
+        inputs[nextIdx].select();
+      }
+    }
+
+    function buildSummaryTable() {
+      const thead = document.getElementById("summary-head");
+      const tbody = document.getElementById("summary-body");
+      if (!thead || !tbody) return;
+      const ctx = getWeekContext(currentWeek);
+      const activeTasks = ctx.tasks;
+
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+
+      // Header row 1: task names grouped, mirroring main table
+      const headerRow1 = document.createElement("tr");
+
+      const thMetric = document.createElement("th");
+      thMetric.classList.add("sticky-col");
+      thMetric.rowSpan = 2;
+      thMetric.textContent = "Metric";
+      headerRow1.appendChild(thMetric);
+
+      const thPlaceholder = document.createElement("th");
+      thPlaceholder.classList.add("sticky-col-2");
+      thPlaceholder.rowSpan = 2;
+      thPlaceholder.textContent = "";
+      headerRow1.appendChild(thPlaceholder);
+
+      activeTasks.forEach((t) => {
+        const th = document.createElement("th");
+        th.classList.add("country-group");
+        th.colSpan = 3;
+        th.textContent = t;
+        headerRow1.appendChild(th);
+      });
+
+      const thTotalGroup = document.createElement("th");
+      thTotalGroup.colSpan = 2;
+      thTotalGroup.textContent = "";
+      headerRow1.appendChild(thTotalGroup);
+
+      thead.appendChild(headerRow1);
+
+      // Header row 2: countries per task, plus labels for totals
+      const headerRow2 = document.createElement("tr");
+
+      activeTasks.forEach(() => {
+        ["FI", "DK", "NO"].forEach((country, countryIndex) => {
+          const th = document.createElement("th");
+          th.classList.add("product", "col-" + country);
+          if (countryIndex === 0) {
+            th.classList.add("task-group-start");
+          }
+          th.textContent = country;
+          headerRow2.appendChild(th);
+        });
+      });
+
+      const thTotal1 = document.createElement("th");
+      thTotal1.textContent = "Total minutes";
+      const thTotal2 = document.createElement("th");
+      thTotal2.textContent = "Remaining capacity";
+      headerRow2.appendChild(thTotal1);
+      headerRow2.appendChild(thTotal2);
+
+      thead.appendChild(headerRow2);
+
+      const metricRows = [
+        { key: "casesQueue", label: "Cases in Queue", auto: false },
+        { key: "unassignedCases", label: "Unassigned cases", auto: false },
+        { key: "sla", label: "SLA", auto: false },
+        { key: "lastWeeksOrders", label: "Last weeks orders", auto: false },
+        { key: "plannedSum", label: "Planned tasks total", auto: true },
+        { key: "toImproveSla", label: "To improve SLA", auto: false },
+        { key: "newOrdersActual", label: "New orders actual", auto: false }
+      ];
+
+      ensureWeekStores(currentWeek);
+      const wk = weekKey(currentWeek);
+      const inputsLocked = !!weekAllInputsLocked[wk];
+      const metricStoreForWeek = weekMetricValues[wk] || {};
+
+      metricRows.forEach((metric) => {
+        const tr = document.createElement("tr");
+
+        const tdLabel = document.createElement("td");
+        tdLabel.classList.add("name-cell", "sticky-col");
+        tdLabel.textContent = metric.label;
+        tr.appendChild(tdLabel);
+
+        const tdEmptyCountry = document.createElement("td");
+        tdEmptyCountry.classList.add("country-cell", "sticky-col-2");
+        tdEmptyCountry.textContent = "";
+        tr.appendChild(tdEmptyCountry);
+
+        activeTasks.forEach((task) => {
+          ["FI", "DK", "NO"].forEach((country, countryIndex) => {
+            const td = document.createElement("td");
+            td.classList.add("col-" + country);
+            if (countryIndex === 0) {
+              td.classList.add("task-group-start");
+            }
+
+            const colKey = task + "|" + country;
+
+            if (metric.auto) {
+              td.dataset.colKey = colKey;
+              td.dataset.summaryCol = "total";
+              td.textContent = "0";
+            } else {
+              const input = document.createElement("input");
+              input.type = "number";
+              input.min = "0";
+              input.className = "task-input";
+              input.inputMode = "numeric";
+              input.dataset.metricKey = metric.key;
+              input.dataset.colKey = colKey;
+
+              const metricForKey = metricStoreForWeek[metric.key] || {};
+              const stored = metricForKey[colKey];
+              input.value = stored && Number.isFinite(stored) ? String(stored) : "";
+
+              if (inputsLocked) {
+                input.disabled = true;
+              } else {
+                input.addEventListener("input", () => {
+                const value = Number(input.value) || 0;
+                if (value < 0) {
+                  input.value = "";
+                }
+
+                ensureWeekStores(currentWeek);
+                const store = weekMetricValues[wk];
+                if (!store[metric.key]) {
+                  store[metric.key] = {};
+                }
+
+                if (input.value === "") {
+                  delete store[metric.key][colKey];
+                } else {
+                  store[metric.key][colKey] = value;
+                }
+
+                // If we update "Last weeks orders" for week N,
+                // mirror the same value into "New orders actual" for week N-1
+                if (metric.key === "lastWeeksOrders" && currentWeek > 1) {
+                  const prevWeek = currentWeek - 1;
+                  ensureWeekStores(prevWeek);
+                  const prevStore = weekMetricValues[weekKey(prevWeek)];
+                  if (!prevStore.newOrdersActual) {
+                    prevStore.newOrdersActual = {};
+                  }
+
+                  if (input.value === "") {
+                    delete prevStore.newOrdersActual[colKey];
+                  } else {
+                    prevStore.newOrdersActual[colKey] = value;
+                  }
+                }
+                });
+                input.addEventListener("keydown", handleMetricGridArrows);
+              }
+
+              td.appendChild(input);
+            }
+
+            tr.appendChild(td);
+          });
+        });
+
+        // Two cells at end to align with main table (Total minutes / Remaining capacity)
+        const tdEnd1 = document.createElement("td");
+        const tdEnd2 = document.createElement("td");
+        if (metric.key === "plannedSum") {
+          tdEnd1.dataset.metric = "plannedSum-totalMinutes";
+          tdEnd2.dataset.metric = "plannedSum-remainingCapacity";
+          tdEnd1.textContent = "0";
+          tdEnd2.textContent = "0";
+        }
+        tr.appendChild(tdEnd1);
+        tr.appendChild(tdEnd2);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateColumnSums() {
+      // Only sum task inputs from the main planner grid, not from the Metric table
+      const inputs = document.querySelectorAll("#planner-body input.task-input[data-col-key]");
+      const sums = {};
+
+      inputs.forEach((input) => {
+        const key = input.dataset.colKey;
+        const value = Number(input.value) || 0;
+        if (!sums[key]) {
+          sums[key] = 0;
+        }
+        sums[key] += value;
+      });
+
+      const summaryCells = document.querySelectorAll("td[data-summary-col='total'][data-col-key]");
+      summaryCells.forEach((cell) => {
+        const key = cell.dataset.colKey;
+        const total = sums[key] || 0;
+        cell.textContent = String(total);
+      });
+    }
+
+    function buildAbsenceGrid() {
+      const tbody = document.getElementById("absence-grid-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      ensureWeekStores(selectedWeek);
+      const swk = weekKey(selectedWeek);
+      const hoursStore = weekAbsenceHours[swk];
+      const isPassed = !!weekPassed[swk];
+      const inputsLocked = !!weekAllInputsLocked[swk];
+
+      people.forEach((p, index) => {
+        const key = personKey(p);
+        const tr = document.createElement("tr");
+        tr.dataset.personKey = key;
+        tr.dataset.personIndex = String(index);
+
+        const tdName = document.createElement("td");
+        tdName.textContent = p.name;
+        tr.appendChild(tdName);
+
+        const tdCountry = document.createElement("td");
+        tdCountry.textContent = p.country;
+        tr.appendChild(tdCountry);
+
+        absenceTypes.forEach((type) => {
+          const td = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "0";
+          input.step = "0.1";
+          const personHours = hoursStore[key];
+          const hours = personHours && typeof personHours[type] === "number" ? personHours[type] : 0;
+          input.value = hours ? String(hours) : "";
+          input.dataset.personKey = key;
+          input.dataset.personIndex = String(index);
+          input.dataset.absenceType = type;
+          if (inputsLocked) {
+            input.disabled = true;
+          } else {
+            input.addEventListener("input", handleAbsenceInputChange);
+            // Always editable: we snapshot locked 'week plan' separately
+            input.addEventListener("keydown", handleAbsenceGridArrows);
+          }
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const tdTotal = document.createElement("td");
+        tdTotal.dataset.absenceTotal = "hours";
+        let totalHours = 0;
+        const existingHours = hoursStore[key];
+        if (existingHours) {
+          absenceTypes.forEach((t) => {
+            const v = existingHours[t];
+            if (typeof v === "number" && isFinite(v) && v > 0) {
+              totalHours += v;
+            }
+          });
+        }
+        tdTotal.textContent = totalHours ? totalHours.toFixed(2).replace(/\.00$/, "") : "0";
+        tr.appendChild(tdTotal);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleAbsenceInputChange(event) {
+      const input = event.target;
+      const raw = (input.value || "").replace(",", ".");
+      let hours = parseFloat(raw);
+      if (!isFinite(hours) || hours < 0) {
+        hours = 0;
+        input.value = "";
+      }
+
+      const personKeyValue = input.dataset.personKey;
+      const personIndex = Number(input.dataset.personIndex);
+      const type = input.dataset.absenceType;
+      const row = input.closest("tr");
+      if (!row || !personKeyValue || !type || !Number.isFinite(personIndex)) return;
+
+      ensureWeekStores(selectedWeek);
+      const swk = weekKey(selectedWeek);
+      const hoursStore = weekAbsenceHours[swk];
+      if (!hoursStore[personKeyValue]) {
+        hoursStore[personKeyValue] = {};
+      }
+      hoursStore[personKeyValue][type] = hours;
+
+      let totalHours = 0;
+      const typeMap = hoursStore[personKeyValue];
+      absenceTypes.forEach((t) => {
+        const v = typeMap && typeof typeMap[t] === "number" ? typeMap[t] : 0;
+        if (isFinite(v) && v > 0) totalHours += v;
+      });
+
+      const totalCell = row.querySelector("td[data-absence-total='hours']");
+      if (totalCell) {
+        totalCell.textContent = totalHours.toFixed(2).replace(/\.00$/, "");
+      }
+
+      const totalMinutes = Math.round(totalHours * 60);
+      ensureWeekStores(selectedWeek);
+      weekAbsenceMinutes[swk][personKeyValue] = totalMinutes;
+
+      // If we are editing the current week, reflect immediately in main capacity
+      if (selectedWeek === currentWeek) {
+        absenceMinutesByPerson[personKeyValue] = totalMinutes;
+        updatePersonRow(personIndex);
+      }
+    }
+
+    function handleAbsenceGridArrows(event) {
+      const key = event.key;
+      if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") {
+        return;
+      }
+
+      const input = event.target;
+      if (!input || input.tagName !== "INPUT") return;
+
+      const inputs = Array.from(document.querySelectorAll("#absence-grid-body input[type='number']"));
+      const idx = inputs.indexOf(input);
+      if (idx === -1) return;
+
+      const cols = absenceTypes.length;
+      let nextIdx = idx;
+
+      switch (key) {
+        case "ArrowRight":
+          nextIdx = idx + 1;
+          break;
+        case "ArrowLeft":
+          nextIdx = idx - 1;
+          break;
+        case "ArrowDown":
+          nextIdx = idx + cols;
+          break;
+        case "ArrowUp":
+          nextIdx = idx - cols;
+          break;
+      }
+
+      if (nextIdx >= 0 && nextIdx < inputs.length) {
+        event.preventDefault();
+        inputs[nextIdx].focus();
+        inputs[nextIdx].select();
+      }
+    }
+
+    function buildPeopleGrid() {
+      const tbody = document.getElementById("people-grid-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      people.forEach((p) => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const inputName = document.createElement("input");
+        inputName.type = "text";
+        inputName.value = p.name;
+        inputName.style.width = "180px";
+        inputName.dataset.field = "name";
+        tdName.appendChild(inputName);
+        tr.appendChild(tdName);
+
+        const tdCountry = document.createElement("td");
+        const select = document.createElement("select");
+        ["FI", "DK", "NO"].forEach((code) => {
+          const opt = document.createElement("option");
+          opt.value = code;
+          opt.textContent = code;
+          if (code === p.country) opt.selected = true;
+          select.appendChild(opt);
+        });
+        select.dataset.field = "country";
+        tdCountry.appendChild(select);
+        tr.appendChild(tdCountry);
+
+        const tdCapacity = document.createElement("td");
+        const inputCapacity = document.createElement("input");
+        inputCapacity.type = "number";
+        inputCapacity.min = "0";
+        const key = personKey(p);
+        const current = Object.prototype.hasOwnProperty.call(capacityByPerson, key)
+          ? capacityByPerson[key]
+          : CAPACITY;
+        inputCapacity.value = String(current);
+        inputCapacity.dataset.field = "capacity";
+        tdCapacity.appendChild(inputCapacity);
+        tr.appendChild(tdCapacity);
+
+        const tdRemove = document.createElement("td");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.field = "remove";
+        tdRemove.appendChild(checkbox);
+        tr.appendChild(tdRemove);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addEmptyPeopleRow() {
+      const tbody = document.getElementById("people-grid-body");
+      if (!tbody) return;
+
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      const inputName = document.createElement("input");
+      inputName.type = "text";
+      inputName.placeholder = "New name";
+      inputName.style.width = "180px";
+      inputName.dataset.field = "name";
+      tdName.appendChild(inputName);
+      tr.appendChild(tdName);
+
+      const tdCountry = document.createElement("td");
+      const select = document.createElement("select");
+      ["FI", "DK", "NO"].forEach((code) => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = code;
+        select.appendChild(opt);
+      });
+      select.dataset.field = "country";
+      tdCountry.appendChild(select);
+      tr.appendChild(tdCountry);
+
+      const tdCapacity = document.createElement("td");
+      const inputCapacity = document.createElement("input");
+      inputCapacity.type = "number";
+      inputCapacity.min = "0";
+      inputCapacity.value = String(CAPACITY);
+      inputCapacity.dataset.field = "capacity";
+      tdCapacity.appendChild(inputCapacity);
+      tr.appendChild(tdCapacity);
+
+      const tdRemove = document.createElement("td");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.field = "remove";
+      tdRemove.appendChild(checkbox);
+      tr.appendChild(tdRemove);
+
+      tbody.appendChild(tr);
+    }
+
+    function applyPeopleChanges() {
+      const tbody = document.getElementById("people-grid-body");
+      if (!tbody) return;
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const updated = [];
+
+      rows.forEach((tr) => {
+        const nameInput = tr.querySelector('input[data-field="name"]');
+        const countrySelect = tr.querySelector('select[data-field="country"]');
+        const capacityInput = tr.querySelector('input[data-field="capacity"]');
+        const removeCheckbox = tr.querySelector('input[data-field="remove"]');
+        if (!nameInput || !countrySelect || !capacityInput || !removeCheckbox) return;
+
+        const name = nameInput.value.trim();
+        const country = countrySelect.value;
+        const remove = removeCheckbox.checked;
+
+        if (!name || remove) {
+          return;
+        }
+
+        let capacity = Number(capacityInput.value);
+        if (!Number.isFinite(capacity) || capacity < 0) capacity = CAPACITY;
+        updated.push({ name, country, capacity });
+      });
+
+      if (!updated.length) {
+        return;
+      }
+
+      // Sort alphabetically within each country group, and keep country groups in FI, DK, NO order
+      const countryOrder = ["FI", "DK", "NO"];
+      const grouped = {
+        FI: [],
+        DK: [],
+        NO: []
+      };
+
+      updated.forEach((p) => {
+        if (!grouped[p.country]) {
+          grouped[p.country] = [];
+        }
+        grouped[p.country].push(p);
+      });
+
+      countryOrder.forEach((code) => {
+        if (grouped[code]) {
+          grouped[code].sort((a, b) => a.name.localeCompare(b.name, "en"));
+        }
+      });
+
+      const finalList = [];
+      countryOrder.forEach((code) => {
+        if (grouped[code]) {
+          grouped[code].forEach((p) => finalList.push(p));
+        }
+      });
+
+      // Replace global people list with sorted result
+      people.length = 0;
+      finalList.forEach((p) => people.push({ name: p.name, country: p.country }));
+
+      // Rebuild capacity map from the edited table values
+      Object.keys(capacityByPerson).forEach((k) => delete capacityByPerson[k]);
+      finalList.forEach((p) => {
+        const key = personKey({ name: p.name, country: p.country });
+        capacityByPerson[key] = p.capacity;
+      });
+      // Cleanup skills for removed/renamed people
+      const validKeysAfter = new Set(finalList.map((p) => personKey({ name: p.name, country: p.country })));
+      Object.keys(skillByPerson).forEach((k) => {
+        if (!validKeysAfter.has(k)) delete skillByPerson[k];
+      });
+
+      // Cleanup absence data for people that no longer exist in any week
+      const validKeys = new Set(finalList.map((p) => personKey(p)));
+      for (let week = 1; week <= TOTAL_WEEKS; week++) {
+        const wk = weekKey(week);
+        if (!weekAbsenceMinutes[wk] && !weekAbsenceHours[wk]) continue;
+        const minutesStore = weekAbsenceMinutes[wk] || {};
+        const hoursStore = weekAbsenceHours[wk] || {};
+        Object.keys(minutesStore).forEach((key) => {
+          if (!validKeys.has(key)) {
+            delete minutesStore[key];
+          }
+        });
+        Object.keys(hoursStore).forEach((key) => {
+          if (!validKeys.has(key)) {
+            delete hoursStore[key];
+          }
+        });
+      }
+
+      // Rebuild main and summary tables with new people
+      buildTable();
+      buildSummaryTable();
+      updateColumnSums();
+      fitTableToWidth();
+    }
+
+    function buildAhtGrid() {
+      const tbody = document.getElementById("aht-grid-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      tasks.forEach((task) => {
+        const tr = document.createElement("tr");
+
+        const tdTask = document.createElement("td");
+        const inputName = document.createElement("input");
+        inputName.type = "text";
+        inputName.value = task;
+        inputName.style.width = "180px";
+        inputName.dataset.field = "name";
+        tdTask.appendChild(inputName);
+        tr.appendChild(tdTask);
+
+        ["FI", "DK", "NO"].forEach((country) => {
+          const td = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "1";
+          input.value = String(minutesPerTask[country][task]);
+          input.dataset.field = "minutes";
+          input.dataset.country = country;
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const tdRemove = document.createElement("td");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.field = "remove";
+        tdRemove.appendChild(checkbox);
+        tr.appendChild(tdRemove);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addEmptyAhtRow() {
+      const tbody = document.getElementById("aht-grid-body");
+      if (!tbody) return;
+
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      const inputName = document.createElement("input");
+      inputName.type = "text";
+      inputName.placeholder = "New product";
+      inputName.style.width = "180px";
+      inputName.dataset.field = "name";
+      tdName.appendChild(inputName);
+      tr.appendChild(tdName);
+
+      ["FI", "DK", "NO"].forEach((country) => {
+        const td = document.createElement("td");
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "1";
+        input.value = "10";
+        input.dataset.field = "minutes";
+        input.dataset.country = country;
+        td.appendChild(input);
+        tr.appendChild(td);
+      });
+
+      const tdRemove = document.createElement("td");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.field = "remove";
+      tdRemove.appendChild(checkbox);
+      tr.appendChild(tdRemove);
+
+      tbody.appendChild(tr);
+    }
+
+    function applyAhtChanges() {
+      const tbody = document.getElementById("aht-grid-body");
+      if (!tbody) return;
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const newTasks = [];
+      const newMinutesPerTask = { FI: {}, DK: {}, NO: {} };
+
+      rows.forEach((tr) => {
+        const nameInput = tr.querySelector('input[data-field="name"]');
+        const removeCheckbox = tr.querySelector('input[data-field="remove"]');
+        if (!nameInput || !removeCheckbox) return;
+
+        const name = (nameInput.value || "").trim();
+        const remove = removeCheckbox.checked;
+        if (!name || remove) return;
+
+        const minutesInputs = tr.querySelectorAll('input[data-field="minutes"]');
+        const perCountry = {};
+        minutesInputs.forEach((inp) => {
+          const country = inp.dataset.country;
+          let value = Number(inp.value);
+          if (!Number.isFinite(value) || value <= 0) value = 1;
+          perCountry[country] = value;
+        });
+
+        if (!perCountry.FI || !perCountry.DK || !perCountry.NO) return;
+
+        newTasks.push(name);
+        newMinutesPerTask.FI[name] = perCountry.FI;
+        newMinutesPerTask.DK[name] = perCountry.DK;
+        newMinutesPerTask.NO[name] = perCountry.NO;
+      });
+
+      if (!newTasks.length) return;
+
+      tasks.length = 0;
+      newTasks.forEach((t) => tasks.push(t));
+      minutesPerTask.FI = newMinutesPerTask.FI;
+      minutesPerTask.DK = newMinutesPerTask.DK;
+      minutesPerTask.NO = newMinutesPerTask.NO;
+
+      buildTable();
+      buildSummaryTable();
+      updateColumnSums();
+      fitTableToWidth();
+    }
+
+    function buildProductsGrid() {
+      const tbody = document.getElementById("products-grid-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      tasks.forEach((task) => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const inputName = document.createElement("input");
+        inputName.type = "text";
+        inputName.value = task;
+        inputName.style.width = "180px";
+        inputName.dataset.field = "name";
+        tdName.appendChild(inputName);
+        tr.appendChild(tdName);
+
+        ["FI", "DK", "NO"].forEach((country) => {
+          const td = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = "1";
+          input.value = String(minutesPerTask[country][task]);
+          input.dataset.field = "minutes";
+          input.dataset.country = country;
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        const tdRemove = document.createElement("td");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.field = "remove";
+        tdRemove.appendChild(checkbox);
+        tr.appendChild(tdRemove);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addEmptyProductRow() {
+      const tbody = document.getElementById("products-grid-body");
+      if (!tbody) return;
+
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      const inputName = document.createElement("input");
+      inputName.type = "text";
+      inputName.placeholder = "New product";
+      inputName.style.width = "180px";
+      inputName.dataset.field = "name";
+      tdName.appendChild(inputName);
+      tr.appendChild(tdName);
+
+      ["FI", "DK", "NO"].forEach((country) => {
+        const td = document.createElement("td");
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "1";
+        input.value = "10";
+        input.dataset.field = "minutes";
+        input.dataset.country = country;
+        td.appendChild(input);
+        tr.appendChild(td);
+      });
+
+      const tdRemove = document.createElement("td");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.field = "remove";
+      tdRemove.appendChild(checkbox);
+      tr.appendChild(tdRemove);
+
+      tbody.appendChild(tr);
+    }
+
+    function applyProductsChanges() {
+      const tbody = document.getElementById("products-grid-body");
+      if (!tbody) return;
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const newTasks = [];
+      const newMinutesPerTask = { FI: {}, DK: {}, NO: {} };
+
+      rows.forEach((tr) => {
+        const nameInput = tr.querySelector('input[data-field="name"]');
+        const removeCheckbox = tr.querySelector('input[data-field="remove"]');
+        if (!nameInput || !removeCheckbox) return;
+
+        const name = (nameInput.value || "").trim();
+        const remove = removeCheckbox.checked;
+        if (!name || remove) return;
+
+        const minutesInputs = tr.querySelectorAll('input[data-field="minutes"]');
+        const perCountry = {};
+        minutesInputs.forEach((inp) => {
+          const country = inp.dataset.country;
+          let value = Number(inp.value);
+          if (!Number.isFinite(value) || value <= 0) value = 1;
+          perCountry[country] = value;
+        });
+
+        if (!perCountry.FI || !perCountry.DK || !perCountry.NO) return;
+
+        newTasks.push(name);
+        newMinutesPerTask.FI[name] = perCountry.FI;
+        newMinutesPerTask.DK[name] = perCountry.DK;
+        newMinutesPerTask.NO[name] = perCountry.NO;
+      });
+
+      if (!newTasks.length) {
+        return;
+      }
+
+      // Replace global tasks and minutesPerTask
+      tasks.length = 0;
+      newTasks.forEach((t) => tasks.push(t));
+      minutesPerTask.FI = newMinutesPerTask.FI;
+      minutesPerTask.DK = newMinutesPerTask.DK;
+      minutesPerTask.NO = newMinutesPerTask.NO;
+
+      // Rebuild main table, summary and AHT grid
+      buildTable();
+      buildSummaryTable();
+      updateColumnSums();
+      fitTableToWidth();
+    }
+
+    function buildAbsenceColumnsGrid() {
+      const tbody = document.getElementById("absence-columns-grid-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      absenceTypes.forEach((name) => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const inputName = document.createElement("input");
+        inputName.type = "text";
+        inputName.value = name;
+        inputName.style.width = "180px";
+        inputName.dataset.field = "name";
+        tdName.appendChild(inputName);
+        tr.appendChild(tdName);
+
+        const tdRemove = document.createElement("td");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.field = "remove";
+        tdRemove.appendChild(checkbox);
+        tr.appendChild(tdRemove);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addAbsenceColumnRow() {
+      const tbody = document.getElementById("absence-columns-grid-body");
+      if (!tbody) return;
+
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      const inputName = document.createElement("input");
+      inputName.type = "text";
+      inputName.placeholder = "New column";
+      inputName.style.width = "180px";
+      inputName.dataset.field = "name";
+      tdName.appendChild(inputName);
+      tr.appendChild(tdName);
+
+      const tdRemove = document.createElement("td");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.field = "remove";
+      tdRemove.appendChild(checkbox);
+      tr.appendChild(tdRemove);
+
+      tbody.appendChild(tr);
+    }
+
+    function applyAbsenceColumnsChanges() {
+      const tbody = document.getElementById("absence-columns-grid-body");
+      if (!tbody) return;
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const newTypes = [];
+
+      rows.forEach((tr) => {
+        const nameInput = tr.querySelector('input[data-field="name"]');
+        const removeCheckbox = tr.querySelector('input[data-field="remove"]');
+        if (!nameInput || !removeCheckbox) return;
+
+        const name = (nameInput.value || "").trim();
+        const remove = removeCheckbox.checked;
+        if (!name || remove) return;
+
+        newTypes.push(name);
+      });
+
+      if (!newTypes.length) return;
+
+      // Replace absenceTypes with new labels
+      absenceTypes.length = 0;
+      newTypes.forEach((t) => absenceTypes.push(t));
+
+      // Rebuild absence planning grid and stats with new columns
+      buildAbsenceGrid();
+      buildAbsenceStatsGrid();
+    }
+
+    function buildCapacityGrid() {
+      const tbody = document.getElementById("capacity-grid-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      people.forEach((p, index) => {
+        const key = personKey(p);
+        const tr = document.createElement("tr");
+        tr.dataset.personKey = key;
+        tr.dataset.personIndex = String(index);
+
+        const tdName = document.createElement("td");
+        tdName.textContent = p.name;
+        tr.appendChild(tdName);
+
+        const tdCountry = document.createElement("td");
+        tdCountry.textContent = p.country;
+        tr.appendChild(tdCountry);
+
+        const tdCap = document.createElement("td");
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        const current = Object.prototype.hasOwnProperty.call(capacityByPerson, key)
+          ? capacityByPerson[key]
+          : CAPACITY;
+        input.value = String(current);
+        input.dataset.personKey = key;
+        input.dataset.personIndex = String(index);
+        tdCap.appendChild(input);
+        tr.appendChild(tdCap);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function applyCapacityChanges() {
+      const tbody = document.getElementById("capacity-grid-body");
+      if (!tbody) return;
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      rows.forEach((tr) => {
+        const input = tr.querySelector("input[type='number']");
+        if (!input) return;
+        const key = input.dataset.personKey;
+        let value = Number(input.value);
+        if (!key || !Number.isFinite(value) || value < 0) {
+          value = CAPACITY;
+        }
+        capacityByPerson[key] = value;
+      });
+
+      // Recalculate all rows
+      people.forEach((_, index) => updatePersonRow(index));
+    }
+
+    function applyBulkCapacity(scope) {
+      const valueInput = document.getElementById("capacity-bulk-value");
+      const tbody = document.getElementById("capacity-grid-body");
+      if (!valueInput || !tbody) return;
+
+      let value = Number(valueInput.value);
+      if (!Number.isFinite(value) || value < 0) {
+        value = CAPACITY;
+        valueInput.value = String(value);
+      }
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      rows.forEach((tr) => {
+        const key = tr.dataset.personKey;
+        const idx = Number(tr.dataset.personIndex);
+        const person = people[idx];
+        if (!key || !person) return;
+
+        if (scope === "ALL" || person.country === scope) {
+          const input = tr.querySelector("input[type='number']");
+          if (input) {
+            input.value = String(value);
+          }
+        }
+      });
+    }
+
+    function applyPeopleBulkCapacity(scope) {
+      const valueInput = document.getElementById("people-capacity-bulk-value");
+      const tbody = document.getElementById("people-grid-body");
+      if (!valueInput || !tbody) return;
+
+      let value = Number(valueInput.value);
+      if (!Number.isFinite(value) || value < 0) {
+        value = CAPACITY;
+        valueInput.value = String(value);
+      }
+
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      rows.forEach((tr) => {
+        const countrySelect = tr.querySelector('select[data-field="country"]');
+        if (!countrySelect) return;
+        const country = countrySelect.value;
+
+        if (scope === "ALL" || country === scope) {
+          const input = tr.querySelector('input[data-field="capacity"]');
+          if (input) input.value = String(value);
+        }
+      });
+    }
+
+    function setupAbsenceColumnsControls() {
+      const btn = document.getElementById("absence-columns-manage");
+      const overlay = document.getElementById("absence-columns-overlay");
+      const btnClose = document.getElementById("absence-columns-close");
+      const btnCancel = document.getElementById("absence-columns-cancel");
+      const btnSave = document.getElementById("absence-columns-save");
+      const btnAdd = document.getElementById("absence-columns-add-row");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnSave || !btnAdd) return;
+
+      const openOverlay = () => {
+        buildAbsenceColumnsGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnAdd.addEventListener("click", addAbsenceColumnRow);
+
+      btnSave.addEventListener("click", () => {
+        applyAbsenceColumnsChanges();
+        closeOverlay();
+      });
+    }
+
+    function buildTaskStatsOptions() {
+      const weekFrom = document.getElementById("task-stats-week-from");
+      const weekTo = document.getElementById("task-stats-week-to");
+      const personSelect = document.getElementById("task-stats-person");
+      const grid = document.getElementById("task-stats-grid");
+      if (!weekFrom || !weekTo || !personSelect || !grid) return;
+
+      if (!weekFrom.options.length) {
+        for (let w = 1; w <= TOTAL_WEEKS; w++) {
+          const opt1 = document.createElement("option");
+          opt1.value = String(w);
+          opt1.textContent = String(w);
+          weekFrom.appendChild(opt1);
+          const opt2 = document.createElement("option");
+          opt2.value = String(w);
+          opt2.textContent = String(w);
+          weekTo.appendChild(opt2);
+        }
+        weekFrom.value = "1";
+        weekTo.value = "1";
+      }
+
+      // Build / refresh header to include one column per product
+      const thead = grid.querySelector("thead");
+      if (thead) {
+        const headerRow = thead.querySelector("tr");
+        if (headerRow) {
+          // Keep first 5 columns (Week, Case handler, Planned tasks, Week plan, Diff), remove any others
+          while (headerRow.children.length > 5) {
+            headerRow.removeChild(headerRow.lastElementChild);
+          }
+          // Append one column per task
+          tasks.forEach((task) => {
+            const th = document.createElement("th");
+            th.textContent = task + " (count)";
+            headerRow.appendChild(th);
+          });
+        }
+      }
+
+      personSelect.innerHTML = "";
+      const allOpt = document.createElement("option");
+      allOpt.value = "ALL";
+      allOpt.textContent = "All case handlers";
+      personSelect.appendChild(allOpt);
+
+      people.forEach((p, index) => {
+        const opt = document.createElement("option");
+        opt.value = String(index);
+        opt.textContent = p.name + " (" + p.country + ")";
+        personSelect.appendChild(opt);
+      });
+    }
+
+    function buildTaskStatsGrid() {
+      const tbody = document.getElementById("task-stats-body");
+      const weekFrom = document.getElementById("task-stats-week-from");
+      const weekTo = document.getElementById("task-stats-week-to");
+      const personSelect = document.getElementById("task-stats-person");
+      if (!tbody || !weekFrom || !weekTo || !personSelect) return;
+
+      tbody.innerHTML = "";
+
+      let from = Number(weekFrom.value);
+      let to = Number(weekTo.value);
+      if (!Number.isFinite(from) || from < 1) from = 1;
+      if (!Number.isFinite(to) || to < from) to = from;
+      if (to > TOTAL_WEEKS) to = TOTAL_WEEKS;
+
+      const personValue = personSelect.value || "ALL";
+
+      // We aggregate across all selected weeks so that each row
+      // represents the sum over the range, not per week.
+      if (personValue === "ALL") {
+        // Prepare accumulators per person index
+        const aggregated = {};
+        people.forEach((_, idx) => {
+          aggregated[idx] = {
+            editedSum: 0,
+            weekSum: 0,
+            perTaskCounts: {},
+          };
+          tasks.forEach((t) => {
+            aggregated[idx].perTaskCounts[t] = 0;
+          });
+        });
+
+        for (let week = from; week <= to; week++) {
+          ensureWeekStores(week);
+          const wk = weekKey(week);
+          if (!weekAllInputsLocked[wk]) continue;
+
+          const taskStore =
+            weekFinalTaskCounts[wk] && Object.keys(weekFinalTaskCounts[wk]).length
+              ? weekFinalTaskCounts[wk]
+              : weekTaskCounts[wk] || {};
+
+          Object.keys(taskStore).forEach((idxStr) => {
+            const idx = Number(idxStr);
+            const p = people[idx];
+            if (!p) return;
+
+            const agg = aggregated[idx];
+            const perColsEdited = taskStore[idx] || {};
+            const perColsWeek = (weekPlanTaskCounts[wk] && weekPlanTaskCounts[wk][idx]) || {};
+
+            Object.entries(perColsEdited).forEach(([key, v]) => {
+              const n = Number(v);
+              if (!Number.isFinite(n) || n <= 0) return;
+              const parts = key.split("|");
+              const taskName = parts[0];
+              agg.editedSum += n;
+              if (agg.perTaskCounts.hasOwnProperty(taskName)) {
+                agg.perTaskCounts[taskName] += n;
+              }
+            });
+
+            Object.values(perColsWeek).forEach((v) => {
+              const n = Number(v);
+              if (Number.isFinite(n) && n > 0) agg.weekSum += n;
+            });
+          });
+        }
+
+        // Render one row per person with totals across all selected (locked) weeks
+        Object.keys(aggregated).forEach((idxStr) => {
+          const idx = Number(idxStr);
+          const p = people[idx];
+          if (!p) return;
+          const agg = aggregated[idx];
+          const diffSum = agg.editedSum - agg.weekSum;
+
+          // Skip rows where everything is zero to avoid noise
+          if (!agg.editedSum && !agg.weekSum) return;
+
+          const tr = document.createElement("tr");
+
+          const tdWeekRange = document.createElement("td");
+          tdWeekRange.textContent = String(from) + "–" + String(to);
+          tr.appendChild(tdWeekRange);
+
+          const tdName = document.createElement("td");
+          tdName.textContent = p.name + " (" + p.country + ")";
+          tr.appendChild(tdName);
+
+          const tdEdited = document.createElement("td");
+          tdEdited.textContent = String(agg.editedSum);
+          tr.appendChild(tdEdited);
+
+          const tdWeekPlan = document.createElement("td");
+          tdWeekPlan.textContent = String(agg.weekSum);
+          tr.appendChild(tdWeekPlan);
+
+          const tdDiff = document.createElement("td");
+          tdDiff.textContent = String(diffSum);
+          tr.appendChild(tdDiff);
+
+          tasks.forEach((task) => {
+            const td = document.createElement("td");
+            const val = agg.perTaskCounts[task] || 0;
+            td.textContent = String(val);
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        });
+      } else {
+        const idx = Number(personValue);
+        const p = people[idx];
+        if (!p) return;
+
+        let editedSum = 0;
+        let weekSum = 0;
+        const perTaskCounts = {};
+        tasks.forEach((t) => {
+          perTaskCounts[t] = 0;
+        });
+
+        for (let week = from; week <= to; week++) {
+          ensureWeekStores(week);
+          const wk = weekKey(week);
+          if (!weekAllInputsLocked[wk]) continue;
+
+          const taskStore =
+            weekFinalTaskCounts[wk] && Object.keys(weekFinalTaskCounts[wk]).length
+              ? weekFinalTaskCounts[wk]
+              : weekTaskCounts[wk] || {};
+
+          const perColsEdited = taskStore[idx] || {};
+          const perColsWeek = (weekPlanTaskCounts[wk] && weekPlanTaskCounts[wk][idx]) || {};
+
+          Object.entries(perColsEdited).forEach(([key, v]) => {
+            const n = Number(v);
+            if (!Number.isFinite(n) || n <= 0) return;
+            const parts = key.split("|");
+            const taskName = parts[0];
+            editedSum += n;
+            if (perTaskCounts.hasOwnProperty(taskName)) {
+              perTaskCounts[taskName] += n;
+            }
+          });
+
+          Object.values(perColsWeek).forEach((v) => {
+            const n = Number(v);
+            if (Number.isFinite(n) && n > 0) weekSum += n;
+          });
+        }
+
+        const diffSum = editedSum - weekSum;
+
+        // Only render if there is something to show
+        if (editedSum || weekSum) {
+          const tr = document.createElement("tr");
+
+          const tdWeekRange = document.createElement("td");
+          tdWeekRange.textContent = String(from) + "–" + String(to);
+          tr.appendChild(tdWeekRange);
+
+          const tdName = document.createElement("td");
+          tdName.textContent = p.name + " (" + p.country + ")";
+          tr.appendChild(tdName);
+
+          const tdEdited = document.createElement("td");
+          tdEdited.textContent = String(editedSum);
+          tr.appendChild(tdEdited);
+
+          const tdWeekPlan = document.createElement("td");
+          tdWeekPlan.textContent = String(weekSum);
+          tr.appendChild(tdWeekPlan);
+
+          const tdDiff = document.createElement("td");
+          tdDiff.textContent = String(diffSum);
+          tr.appendChild(tdDiff);
+
+          tasks.forEach((task) => {
+            const td = document.createElement("td");
+            const val = perTaskCounts[task] || 0;
+            td.textContent = String(val);
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        }
+      }
+    }
+
+    function setupTaskStatsControls() {
+      const btn = document.getElementById("btn-task-stats");
+      const overlay = document.getElementById("task-stats-overlay");
+      const btnClose = document.getElementById("task-stats-close");
+      const btnCancel = document.getElementById("task-stats-cancel");
+      const btnRefresh = document.getElementById("task-stats-refresh");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnRefresh) return;
+
+      const openOverlay = () => {
+        buildTaskStatsOptions();
+        buildTaskStatsGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnRefresh.addEventListener("click", buildTaskStatsGrid);
+    }
+
+    function buildPlanDiffOptions() {
+      const weekFrom = document.getElementById("plan-diff-week-from");
+      const weekTo = document.getElementById("plan-diff-week-to");
+      if (!weekFrom || !weekTo) return;
+
+      if (!weekFrom.options.length) {
+        for (let w = 1; w <= TOTAL_WEEKS; w++) {
+          const opt1 = document.createElement("option");
+          opt1.value = String(w);
+          opt1.textContent = String(w);
+          weekFrom.appendChild(opt1);
+          const opt2 = document.createElement("option");
+          opt2.value = String(w);
+          opt2.textContent = String(w);
+          weekTo.appendChild(opt2);
+        }
+        weekFrom.value = "1";
+        weekTo.value = "1";
+      }
+    }
+
+    function buildPlanDiffGrid() {
+      const tbody = document.getElementById("plan-diff-body");
+      const weekFrom = document.getElementById("plan-diff-week-from");
+      const weekTo = document.getElementById("plan-diff-week-to");
+      const headerRow = document.getElementById("plan-diff-header-row");
+      if (!tbody || !weekFrom || !weekTo || !headerRow) return;
+
+      tbody.innerHTML = "";
+
+      // Refresh header: keep first 5 columns, then one per product
+      while (headerRow.children.length > 5) {
+        headerRow.removeChild(headerRow.lastElementChild);
+      }
+      tasks.forEach((task) => {
+        const th = document.createElement("th");
+        th.textContent = task + " diff (edited - week)";
+        headerRow.appendChild(th);
+      });
+
+      let from = Number(weekFrom.value);
+      let to = Number(weekTo.value);
+      if (!Number.isFinite(from) || from < 1) from = 1;
+      if (!Number.isFinite(to) || to < from) to = from;
+      if (to > TOTAL_WEEKS) to = TOTAL_WEEKS;
+
+      // Totals across weeks
+      let totalEditedAllWeeks = 0;
+      let totalWeekAllWeeks = 0;
+      const perTaskDiffTotals = {};
+      tasks.forEach((t) => { perTaskDiffTotals[t] = 0; });
+
+      for (let week = from; week <= to; week++) {
+        ensureWeekStores(week);
+        const wk = weekKey(week);
+        const editedStore = weekTaskCounts[wk] || {};
+        const weekStore = weekPlanTaskCounts[wk] || {};
+
+        let editedSum = 0;
+        let weekSum = 0;
+        const perTaskDiff = {};
+        tasks.forEach((t) => { perTaskDiff[t] = 0; });
+
+        // Edited totals and per-product counts
+        Object.values(editedStore).forEach((perCols) => {
+          if (!perCols) return;
+          Object.entries(perCols).forEach(([key, v]) => {
+            const n = Number(v);
+            if (!Number.isFinite(n) || n <= 0) return;
+            const parts = key.split("|");
+            const taskName = parts[0];
+            editedSum += n;
+            if (perTaskDiff.hasOwnProperty(taskName)) {
+              perTaskDiff[taskName] += n;
+            }
+          });
+        });
+
+        // Week-plan totals and per-product counts (subtract)
+        Object.values(weekStore).forEach((perCols) => {
+          if (!perCols) return;
+          Object.entries(perCols).forEach(([key, v]) => {
+            const n = Number(v);
+            if (!Number.isFinite(n) || n <= 0) return;
+            const parts = key.split("|");
+            const taskName = parts[0];
+            weekSum += n;
+            if (perTaskDiff.hasOwnProperty(taskName)) {
+              perTaskDiff[taskName] -= n;
+            }
+          });
+        });
+
+        const diff = editedSum - weekSum;
+        totalEditedAllWeeks += editedSum;
+        totalWeekAllWeeks += weekSum;
+        tasks.forEach((task) => {
+          perTaskDiffTotals[task] += perTaskDiff[task] || 0;
+        });
+
+        const tr = document.createElement("tr");
+
+        const tdWeek = document.createElement("td");
+        tdWeek.textContent = String(week);
+        tr.appendChild(tdWeek);
+
+        const tdWeekPlan = document.createElement("td");
+        tdWeekPlan.textContent = String(weekSum);
+        tr.appendChild(tdWeekPlan);
+
+        const tdEdited = document.createElement("td");
+        tdEdited.textContent = String(editedSum);
+        tr.appendChild(tdEdited);
+
+        const tdDiff = document.createElement("td");
+        tdDiff.textContent = String(diff);
+        if (diff !== 0) {
+          tdDiff.classList.add("plan-diff-diff-cell");
+        }
+        tr.appendChild(tdDiff);
+
+        // Diagram column
+        const tdBar = document.createElement("td");
+        tdBar.classList.add("bar-cell");
+        const barTrack = document.createElement("div");
+        barTrack.classList.add("bar-track");
+        const maxVal = Math.max(weekSum, editedSum, 1);
+        const weekPerc = (weekSum / maxVal) * 100;
+        const editedPerc = (editedSum / maxVal) * 100;
+
+        const segWeek = document.createElement("div");
+        segWeek.classList.add("bar-segment", "bar-week-plan");
+        segWeek.style.width = weekPerc + "%";
+        barTrack.appendChild(segWeek);
+
+        const segEdited = document.createElement("div");
+        segEdited.classList.add("bar-segment", "bar-edited-plan");
+        segEdited.style.width = editedPerc + "%";
+        barTrack.appendChild(segEdited);
+
+        tdBar.appendChild(barTrack);
+        tr.appendChild(tdBar);
+
+        // Per-product diffs
+        tasks.forEach((task) => {
+          const td = document.createElement("td");
+          td.textContent = String(perTaskDiff[task] || 0);
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      }
+
+      // Totals row across all selected weeks
+      const totalDiff = totalEditedAllWeeks - totalWeekAllWeeks;
+      const trTotal = document.createElement("tr");
+
+      const tdLabel = document.createElement("td");
+      tdLabel.textContent = "Total (" + from + "–" + to + ")";
+      trTotal.appendChild(tdLabel);
+
+      const tdWeekPlanTotal = document.createElement("td");
+      tdWeekPlanTotal.textContent = String(totalWeekAllWeeks);
+      trTotal.appendChild(tdWeekPlanTotal);
+
+      const tdEditedTotal = document.createElement("td");
+      tdEditedTotal.textContent = String(totalEditedAllWeeks);
+      trTotal.appendChild(tdEditedTotal);
+
+      const tdDiffTotal = document.createElement("td");
+      tdDiffTotal.textContent = String(totalDiff);
+      trTotal.appendChild(tdDiffTotal);
+
+      const tdBarTotal = document.createElement("td");
+      tdBarTotal.textContent = "";
+      trTotal.appendChild(tdBarTotal);
+
+      tasks.forEach((task) => {
+        const td = document.createElement("td");
+        td.textContent = String(perTaskDiffTotals[task] || 0);
+        trTotal.appendChild(td);
+      });
+
+      if (tbody.children.length > 0) {
+        tbody.appendChild(trTotal);
+      }
+    }
+
+    function setupPlanDiffControls() {
+      const btn = document.getElementById("btn-plan-diff");
+      const overlay = document.getElementById("plan-diff-overlay");
+      const btnClose = document.getElementById("plan-diff-close");
+      const btnCancel = document.getElementById("plan-diff-cancel");
+      const btnRefresh = document.getElementById("plan-diff-refresh");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnRefresh) return;
+
+      const openOverlay = () => {
+        buildPlanDiffOptions();
+        buildPlanDiffGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnRefresh.addEventListener("click", buildPlanDiffGrid);
+    }
+
+    function setupAhtControls() {
+      const btn = document.getElementById("btn-aht");
+      const overlay = document.getElementById("aht-overlay");
+      const btnClose = document.getElementById("aht-close");
+      const btnCancel = document.getElementById("aht-cancel");
+      const btnSave = document.getElementById("aht-save");
+      const btnAdd = document.getElementById("aht-add-row");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnSave || !btnAdd) return;
+
+      const openOverlay = () => {
+        buildAhtGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnAdd.addEventListener("click", addEmptyAhtRow);
+
+      btnSave.addEventListener("click", () => {
+        applyAhtChanges();
+        closeOverlay();
+        fitTableToWidth();
+      });
+    }
+
+    function setupPeopleControls() {
+      const btn = document.getElementById("btn-people");
+      const overlay = document.getElementById("people-overlay");
+      const btnClose = document.getElementById("people-close");
+      const btnCancel = document.getElementById("people-cancel");
+      const btnSave = document.getElementById("people-save");
+      const btnAddRow = document.getElementById("people-add-row");
+      const btnAll = document.getElementById("people-capacity-apply-all");
+      const btnFI = document.getElementById("people-capacity-apply-FI");
+      const btnDK = document.getElementById("people-capacity-apply-DK");
+      const btnNO = document.getElementById("people-capacity-apply-NO");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnSave || !btnAddRow || !btnAll || !btnFI || !btnDK || !btnNO) return;
+
+      const openOverlay = () => {
+        buildPeopleGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnAddRow.addEventListener("click", addEmptyPeopleRow);
+      btnAll.addEventListener("click", () => applyPeopleBulkCapacity("ALL"));
+      btnFI.addEventListener("click", () => applyPeopleBulkCapacity("FI"));
+      btnDK.addEventListener("click", () => applyPeopleBulkCapacity("DK"));
+      btnNO.addEventListener("click", () => applyPeopleBulkCapacity("NO"));
+
+      btnSave.addEventListener("click", () => {
+        applyPeopleChanges();
+        closeOverlay();
+      });
+    }
+
+    function buildSkillsGrid() {
+      const thead = document.getElementById("skills-grid-head");
+      const tbody = document.getElementById("skills-grid-body");
+      if (!thead || !tbody) return;
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+
+      const header1 = document.createElement("tr");
+      const thName = document.createElement("th");
+      thName.rowSpan = 2;
+      thName.textContent = "Name";
+      header1.appendChild(thName);
+      const thCountry = document.createElement("th");
+      thCountry.rowSpan = 2;
+      thCountry.textContent = "Country";
+      header1.appendChild(thCountry);
+      tasks.forEach((t) => {
+        const th = document.createElement("th");
+        th.colSpan = 3;
+        th.textContent = t;
+        header1.appendChild(th);
+      });
+      thead.appendChild(header1);
+
+      const header2 = document.createElement("tr");
+      tasks.forEach(() => {
+        ["FI", "DK", "NO"].forEach((country) => {
+          const th = document.createElement("th");
+          th.textContent = country;
+          header2.appendChild(th);
+        });
+      });
+      thead.appendChild(header2);
+
+      people.forEach((p) => {
+        const tr = document.createElement("tr");
+        const key = personKey(p);
+
+        const tdName = document.createElement("td");
+        tdName.textContent = p.name;
+        tr.appendChild(tdName);
+        const tdCountry = document.createElement("td");
+        tdCountry.textContent = p.country;
+        tr.appendChild(tdCountry);
+
+        tasks.forEach((task) => {
+          ["FI", "DK", "NO"].forEach((country) => {
+            const td = document.createElement("td");
+            const chk = document.createElement("input");
+            chk.type = "checkbox";
+            chk.dataset.personKey = key;
+            chk.dataset.colKey = task + "|" + country;
+            const row = skillByPerson[key];
+            chk.checked = row && Object.prototype.hasOwnProperty.call(row, chk.dataset.colKey)
+              ? !!row[chk.dataset.colKey]
+              : false;
+            td.appendChild(chk);
+            tr.appendChild(td);
+          });
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function applySkillsChanges() {
+      const inputs = document.querySelectorAll("#skills-grid-body input[type='checkbox'][data-person-key][data-col-key]");
+      const next = {};
+      inputs.forEach((chk) => {
+        const key = chk.dataset.personKey;
+        const colKey = chk.dataset.colKey;
+        if (!key || !colKey) return;
+        if (!next[key]) next[key] = {};
+        next[key][colKey] = !!chk.checked;
+      });
+      Object.keys(skillByPerson).forEach((k) => delete skillByPerson[k]);
+      Object.entries(next).forEach(([k, v]) => {
+        skillByPerson[k] = v;
+      });
+      buildTable();
+    }
+
+    function setupSkillsControls() {
+      const btn = document.getElementById("btn-skills");
+      const overlay = document.getElementById("skills-overlay");
+      const btnClose = document.getElementById("skills-close");
+      const btnCancel = document.getElementById("skills-cancel");
+      const btnSave = document.getElementById("skills-save");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnSave) return;
+
+      const openOverlay = () => {
+        buildSkillsGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnSave.addEventListener("click", () => {
+        applySkillsChanges();
+        closeOverlay();
+      });
+    }
+
+    function applyCurrentWeekToGlobal() {
+      ensureWeekStores(currentWeek);
+      const store = weekAbsenceMinutes[weekKey(currentWeek)] || {};
+      absenceMinutesByPerson = { ...store };
+      // Recalculate all rows
+      people.forEach((_, index) => updatePersonRow(index));
+    }
+
+    function setupAbsenceControls() {
+      const btn = document.getElementById("btn-absence");
+      const overlay = document.getElementById("absence-overlay");
+      const btnClose = document.getElementById("absence-close");
+      const btnCancel = document.getElementById("absence-cancel");
+      const yearSelect = document.getElementById("year-select");
+      const weekSelect = document.getElementById("absence-week-select");
+      const statusSpan = document.getElementById("absence-week-status");
+      const btnLockWeek = document.getElementById("btn-lock-week");
+      const btnUnlockWeek = document.getElementById("btn-unlock-week");
+      const btnLockAll = document.getElementById("btn-lock-all");
+      const btnReopenWeek = document.getElementById("btn-reopen-week");
+      const btnResetWeek = document.getElementById("btn-reset-week");
+      const mainStatusSpan = document.getElementById("week-main-status");
+      if (!btn || !overlay || !btnClose || !btnCancel || !yearSelect || !weekSelect || !statusSpan || !btnLockWeek || !btnUnlockWeek || !btnLockAll || !btnReopenWeek || !btnResetWeek || !mainStatusSpan) return;
+
+      // Populate week dropdown once
+      if (!weekSelect.options.length) {
+        for (let w = 1; w <= TOTAL_WEEKS; w++) {
+          const opt = document.createElement("option");
+          opt.value = String(w);
+          opt.textContent = String(w);
+          weekSelect.appendChild(opt);
+        }
+        // Default to week 1
+        selectedWeek = 1;
+        currentWeek = 1;
+        weekSelect.value = "1";
+      }
+      if (!yearSelect.options.length) {
+        for (let y = 2026; y <= 2035; y++) {
+          const opt = document.createElement("option");
+          opt.value = String(y);
+          opt.textContent = String(y);
+          yearSelect.appendChild(opt);
+        }
+        yearSelect.value = String(currentYear);
+      }
+
+      function refreshWeekUI() {
+        yearSelect.value = String(currentYear);
+        weekSelect.value = String(selectedWeek);
+        const swk = weekKey(selectedWeek);
+        const locked = !!weekPassed[swk];
+        const allLocked = !!weekAllInputsLocked[swk];
+        const baseLockedText = "Week " + selectedWeek + " • LOCKED • viewing Edited week";
+        const baseEditableText = "Week " + selectedWeek + " • Edited week (not locked)";
+        let textLocked = baseLockedText;
+        let textEditable = baseEditableText;
+        if (allLocked) {
+          textLocked += " • ALL INPUT LOCKED";
+          textEditable += " • ALL INPUT LOCKED";
+        }
+
+        statusSpan.textContent = locked ? textLocked : textEditable;
+        mainStatusSpan.textContent = locked ? textLocked : textEditable;
+
+        statusSpan.classList.remove("week-status-locked", "week-status-unlocked", "week-status-alllocked");
+        mainStatusSpan.classList.remove("week-status-locked", "week-status-unlocked", "week-status-alllocked");
+        let cls;
+        if (allLocked) {
+          cls = "week-status-alllocked";
+        } else if (locked) {
+          cls = "week-status-locked";
+        } else {
+          cls = "week-status-unlocked";
+        }
+        statusSpan.classList.add(cls);
+        mainStatusSpan.classList.add(cls);
+
+        buildAbsenceGrid();
+      }
+
+      const openOverlay = () => {
+        // Use currentWeek as the active week when opening
+        selectedWeek = currentWeek;
+        refreshWeekUI();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+
+      // Change week from the main header select
+      weekSelect.addEventListener("change", () => {
+        const w = Number(weekSelect.value);
+        if (!Number.isFinite(w) || w < 1 || w > TOTAL_WEEKS) return;
+        selectedWeek = w;
+        currentWeek = w;
+        ensureWeekStores(currentWeek);
+        const cwk = weekKey(currentWeek);
+
+        // If this week does not have a locked "Week plan", treat it as a fresh week
+        // and clear any previously stored edited data so we always start from blank.
+        if (!weekPlanTaskCounts[cwk]) {
+          weekTaskCounts[cwk] = {};
+          weekMetricValues[cwk] = {};
+          weekAbsenceMinutes[cwk] = {};
+          weekAbsenceHours[cwk] = {};
+        }
+
+        applyCurrentWeekToGlobal();
+
+        // Rebuild all main views for the newly selected week so that
+        // we either see that week's stored data or a completely blank grid.
+        buildTable();
+        buildSummaryTable();
+        buildAbsenceGrid();
+        updateColumnSums();
+        refreshWeekUI();
+      });
+
+      yearSelect.addEventListener("change", () => {
+        const y = Number(yearSelect.value);
+        if (!Number.isFinite(y) || y < 2026) return;
+        currentYear = y;
+        selectedWeek = 1;
+        currentWeek = 1;
+        ensureWeekStores(currentWeek);
+        applyCurrentWeekToGlobal();
+        buildTable();
+        buildSummaryTable();
+        buildAbsenceGrid();
+        updateColumnSums();
+        refreshWeekUI();
+      });
+
+      btnLockWeek.addEventListener("click", () => {
+        lockWeekPlanForCurrentWeek();
+        refreshWeekUI();
+      });
+
+      btnUnlockWeek.addEventListener("click", () => {
+        unlockWeekPlanForCurrentWeek();
+        refreshWeekUI();
+      });
+
+      btnLockAll.addEventListener("click", () => {
+        // Lock all editable inputs for the current week (main planner, Metric, and Absence grids)
+        // and snapshot the final edited plan for this week.
+        ensureWeekStores(currentWeek);
+        const cwk = weekKey(currentWeek);
+        weekAllInputsLocked[cwk] = true;
+        weekFinalTaskCounts[cwk] = cloneDeep(weekTaskCounts[cwk] || {});
+        weekLockedPeople[cwk] = cloneDeep(people);
+        weekLockedTasks[cwk] = cloneDeep(tasks);
+        weekLockedMinutesPerTask[cwk] = cloneDeep(minutesPerTask);
+        weekLockedCapacityByPerson[cwk] = cloneDeep(capacityByPerson);
+        // Rebuild views so inputs become disabled immediately
+        buildTable();
+        buildSummaryTable();
+        buildAbsenceGrid();
+        updateColumnSums();
+        refreshWeekUI();
+      });
+
+      btnReopenWeek.addEventListener("click", () => {
+        // Allow editing again after "Lock all input" by clearing the lock flag
+        const cwk = weekKey(currentWeek);
+        if (weekAllInputsLocked[cwk]) {
+          delete weekAllInputsLocked[cwk];
+        }
+        delete weekLockedPeople[cwk];
+        delete weekLockedTasks[cwk];
+        delete weekLockedMinutesPerTask[cwk];
+        delete weekLockedCapacityByPerson[cwk];
+        // Rebuild views so inputs become editable again
+        buildTable();
+        buildSummaryTable();
+        buildAbsenceGrid();
+        updateColumnSums();
+        refreshWeekUI();
+      });
+
+      btnResetWeek.addEventListener("click", () => {
+        // Clear all edited data for the current week in the main planner table
+        ensureWeekStores(currentWeek);
+        weekTaskCounts[weekKey(currentWeek)] = {};
+
+        // Rebuild the main table so all inputs start blank for this week
+        buildTable();
+        updateColumnSums();
+      });
+    }
+
+    let absenceStatsCountry = "ALL";
+
+    function buildAbsenceStatsGrid() {
+      const tbody = document.getElementById("absence-stats-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      for (let week = 1; week <= TOTAL_WEEKS; week++) {
+        ensureWeekStores(week);
+        const hoursStore = weekAbsenceHours[weekKey(week)];
+
+        let vacationH = 0;
+        let absenceH = 0;
+        let unexpectedH = 0;
+        let otherH = 0;
+
+        if (hoursStore) {
+          Object.entries(hoursStore).forEach(([key, typeMap]) => {
+            if (!typeMap) return;
+            // Extract country from person key (name|country)
+            const parts = key.split("|");
+            const countryCode = parts[parts.length - 1];
+            if (absenceStatsCountry !== "ALL" && countryCode !== absenceStatsCountry) {
+              return;
+            }
+            Object.entries(typeMap).forEach(([t, h]) => {
+              const hours = typeof h === "number" && isFinite(h) && h > 0 ? h : 0;
+              if (!hours) return;
+              const cat = categorizeAbsence(t);
+              if (cat === "vacation") vacationH += hours;
+              else if (cat === "absence") absenceH += hours;
+              else if (cat === "unexpected") unexpectedH += hours;
+              else otherH += hours;
+            });
+          });
+        }
+
+        const totalH = vacationH + absenceH + unexpectedH + otherH;
+
+        const tr = document.createElement("tr");
+
+        const tdWeek = document.createElement("td");
+        tdWeek.textContent = String(week);
+        tr.appendChild(tdWeek);
+
+        const tdVac = document.createElement("td");
+        tdVac.textContent = vacationH ? vacationH.toFixed(1).replace(/\.0$/, "") : "0";
+        tr.appendChild(tdVac);
+
+        const tdAbs = document.createElement("td");
+        tdAbs.textContent = absenceH ? absenceH.toFixed(1).replace(/\.0$/, "") : "0";
+        tr.appendChild(tdAbs);
+
+        const tdUnexp = document.createElement("td");
+        tdUnexp.textContent = unexpectedH ? unexpectedH.toFixed(1).replace(/\.0$/, "") : "0";
+        tr.appendChild(tdUnexp);
+
+        const tdOther = document.createElement("td");
+        tdOther.textContent = otherH ? otherH.toFixed(1).replace(/\.0$/, "") : "0";
+        tr.appendChild(tdOther);
+
+        const tdTotal = document.createElement("td");
+        tdTotal.textContent = totalH ? totalH.toFixed(1).replace(/\.0$/, "") : "0";
+        tr.appendChild(tdTotal);
+
+        const tdBar = document.createElement("td");
+        tdBar.classList.add("bar-cell");
+
+        const barTrack = document.createElement("div");
+        barTrack.classList.add("bar-track");
+
+        const totalForPerc = totalH || 1; // avoid division by zero
+        const vacPerc = (vacationH / totalForPerc) * 100;
+        const absPerc = (absenceH / totalForPerc) * 100;
+        const unexpPerc = (unexpectedH / totalForPerc) * 100;
+        const othPerc = (otherH / totalForPerc) * 100;
+
+        const segVac = document.createElement("div");
+        segVac.classList.add("bar-segment", "bar-vacation");
+        segVac.style.width = vacPerc + "%";
+        barTrack.appendChild(segVac);
+
+        const segAbs = document.createElement("div");
+        segAbs.classList.add("bar-segment", "bar-absence");
+        segAbs.style.width = absPerc + "%";
+        barTrack.appendChild(segAbs);
+
+        const segUnexp = document.createElement("div");
+        segUnexp.classList.add("bar-segment", "bar-unexpected");
+        segUnexp.style.width = unexpPerc + "%";
+        barTrack.appendChild(segUnexp);
+
+        const segOth = document.createElement("div");
+        segOth.classList.add("bar-segment", "bar-other");
+        segOth.style.width = othPerc + "%";
+        barTrack.appendChild(segOth);
+
+        tdBar.appendChild(barTrack);
+        tr.appendChild(tdBar);
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    function setupAbsenceStatsControls() {
+      const btn = document.getElementById("btn-absence-stats");
+      const overlay = document.getElementById("absence-stats-overlay");
+      const btnClose = document.getElementById("absence-stats-close");
+      const btnCancel = document.getElementById("absence-stats-cancel");
+      const countrySelect = document.getElementById("absence-stats-country");
+      if (!btn || !overlay || !btnClose || !btnCancel || !countrySelect) return;
+
+      const openOverlay = () => {
+        buildAbsenceStatsGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+
+      countrySelect.addEventListener("change", () => {
+        absenceStatsCountry = countrySelect.value || "ALL";
+        buildAbsenceStatsGrid();
+      });
+    }
+
+    function setupProductsControls() {
+      const btn = document.getElementById("btn-products");
+      const overlay = document.getElementById("products-overlay");
+      const btnClose = document.getElementById("products-close");
+      const btnCancel = document.getElementById("products-cancel");
+      const btnSave = document.getElementById("products-save");
+      const btnAdd = document.getElementById("products-add-row");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnSave || !btnAdd) return;
+
+      const openOverlay = () => {
+        buildProductsGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+      btnAdd.addEventListener("click", addEmptyProductRow);
+
+      btnSave.addEventListener("click", () => {
+        applyProductsChanges();
+        closeOverlay();
+      });
+    }
+
+    function setupCapacityControls() {
+      const btn = document.getElementById("btn-capacity");
+      const overlay = document.getElementById("capacity-overlay");
+      const btnClose = document.getElementById("capacity-close");
+      const btnCancel = document.getElementById("capacity-cancel");
+      const btnSave = document.getElementById("capacity-save");
+      const btnAll = document.getElementById("capacity-apply-all");
+      const btnFI = document.getElementById("capacity-apply-FI");
+      const btnDK = document.getElementById("capacity-apply-DK");
+      const btnNO = document.getElementById("capacity-apply-NO");
+      if (!btn || !overlay || !btnClose || !btnCancel || !btnSave || !btnAll || !btnFI || !btnDK || !btnNO) return;
+
+      const openOverlay = () => {
+        buildCapacityGrid();
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+      };
+
+      const closeOverlay = () => {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+      };
+
+      btn.addEventListener("click", openOverlay);
+      btnClose.addEventListener("click", closeOverlay);
+      btnCancel.addEventListener("click", closeOverlay);
+
+      btnAll.addEventListener("click", () => applyBulkCapacity("ALL"));
+      btnFI.addEventListener("click", () => applyBulkCapacity("FI"));
+      btnDK.addEventListener("click", () => applyBulkCapacity("DK"));
+      btnNO.addEventListener("click", () => applyBulkCapacity("NO"));
+
+      btnSave.addEventListener("click", () => {
+        applyCapacityChanges();
+        closeOverlay();
+      });
+    }
+
+    function fitTableToWidth() {
+      // No automatic scaling; rely on browser scrollbars.
+      return;
+    }
+
+    function resetCurrentYearData() {
+      const prefix = String(currentYear) + "-";
+      const stores = [
+        weekAbsenceMinutes,
+        weekAbsenceHours,
+        weekPlanAbsenceHours,
+        weekPassed,
+        weekAllInputsLocked,
+        weekTaskCounts,
+        weekPlanTaskCounts,
+        weekMetricValues,
+        weekFinalTaskCounts,
+        weekLockedPeople,
+        weekLockedTasks,
+        weekLockedMinutesPerTask,
+        weekLockedCapacityByPerson
+      ];
+      stores.forEach((store) => {
+        Object.keys(store).forEach((k) => {
+          if (k.startsWith(prefix)) delete store[k];
+        });
+      });
+      selectedWeek = 1;
+      currentWeek = 1;
+      ensureWeekStores(currentWeek);
+      applyCurrentWeekToGlobal();
+      buildTable();
+      buildSummaryTable();
+      buildAbsenceGrid();
+      updateColumnSums();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      buildTable();
+      buildSummaryTable();
+      updateColumnSums();
+      setupAhtControls();
+      setupPeopleControls();
+      setupSkillsControls();
+      setupAbsenceControls();
+      setupAbsenceStatsControls();
+      setupProductsControls();
+      setupAbsenceColumnsControls();
+      setupCapacityControls();
+      setupTaskStatsControls();
+      setupPlanDiffControls();
+      const btnResetYear = document.getElementById("btn-reset-year");
+      if (btnResetYear) {
+        btnResetYear.addEventListener("click", () => {
+          const ok = confirm("Reset all weeks for year " + currentYear + "? This cannot be undone.");
+          if (!ok) return;
+          resetCurrentYearData();
+        });
+      }
+      // Give the browser a moment to lay out, then fit
+      setTimeout(fitTableToWidth, 0);
+      window.addEventListener("resize", fitTableToWidth);
+    });
+  </script>
+</body>
+</html>
+
